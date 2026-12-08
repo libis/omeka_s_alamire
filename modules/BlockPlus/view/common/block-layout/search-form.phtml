@@ -1,16 +1,82 @@
 <?php
 /**
  * @var \Laminas\View\Renderer\PhpRenderer $this
- * @var string $heading
+ * @var \Omeka\Api\Representation\SitePageBlockRepresentation $block
+ * @var \AdvancedSearch\Api\Representation\SearchConfigRepresentation|null $searchConfig
+ * @var array $link
+ * @var string $selector
  */
 
-$escape = $this->plugin('escapeHtml');
+$plugins = $this->getHelperPluginManager();
+$url = $plugins->get('url');
+$params = $plugins->get('params');
+$translate = $plugins->get('translate');
+$hyperlink = $plugins->get('hyperlink');
+$siteSetting = $plugins->get('siteSetting');
+$escapeAttr = $plugins->get('escapeHtmlAttr');
+
+$searchType = $siteSetting('search_type', 'sitewide');
+switch ($searchType) {
+    case 'cross-site':
+        $searchAction = $url('site/cross-site-search', ['action' => 'results'], true);
+        break;
+    case 'sitewide':
+    default:
+        $searchAction = $url('site/resource', ['controller' => 'index', 'action' => 'search'], true);
+}
+
+$searchValue = $params->fromQuery('fulltext_search', '');
 ?>
 
 <div class="block block-search">
-    <?php if (!empty($heading)): ?>
-    <h2><?= $escape($heading) ?></h2>
+    <?php if ($searchConfig): ?>
+    <?= $searchConfig->renderForm() ?>
+    <?php else: ?>
+    <form action="<?= $escapeAttr($searchAction) ?>" id="search-form">
+        <?php if ($selector === 'item_sets'): ?>
+            <?= $this->itemSetSelect([
+                'name' => 'item_set_id[]',
+                'options' => [
+                    'empty_option' => 'Any',
+                    'disable_group_by_owner' => true,
+                ],
+                'attributes' => [
+                    'value' => $params->fromQuery('item_set_id[]', ''),
+                    // 'class' => 'chosen-select',
+                ],
+            ]) ?>
+        <?php elseif ($selector === 'resource_classes'): ?>
+            <?= $this->resourceClassSelect([
+                'name' => 'resource_class_id[]',
+                'options' => [
+                    'empty_option' => 'Any',
+                    'used_terms' => true,
+                ],
+                'attributes' => [
+                    'value' => $params->fromQuery('resource_class_id[]', ''),
+                    // 'class' => 'chosen-select',
+                ],
+            ]) ?>
+        <?php elseif ($selector === 'resource_templates'): ?>
+            <?= $this->resourceTemplateSelect([
+                'name' => 'resource_template_id[]',
+                'options' => [
+                    'empty_option' => 'Any',
+                ],
+                'attributes' => [
+                    'value' => $params->fromQuery('resource_template_id[]', ''),
+                    // 'class' => 'chosen-select',
+                ],
+            ]) ?>
+        <?php endif; ?>
+        <?php $labelSearch = $escapeAttr($translate('Search')); ?>
+        <input type="text" name="fulltext_search" value="<?= $escapeAttr($searchValue) ?>" placeholder="<?= $labelSearch ?>" aria-label="<?= $labelSearch ?>">
+        <button type="submit" class="button"><?= $translate('Search') ?></button>
+    </form>
+    <?php endif;  ?>
+    <?php if (!empty($link)): ?>
+    <div class="block-search-link">
+    <?= $hyperlink($link['label'], $link['url']) ?>
+    </div>
     <?php endif; ?>
-
-    <?= $this->partial('common/search-form') ?>
 </div>

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2023-01-09 00:00+0000\n"
+"POT-Creation-Date: 2026-06-22 00:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,241 +17,213 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: data/scripts/upgrade.php:63 data/scripts/upgrade.php:144
-msgid ""
-"Unable to copy config files \"config/clean_url.config.php\" and/or \"config/"
-"clean_url.dynamic.php\" in the config directory of Omeka."
-msgstr ""
-
-#: data/scripts/upgrade.php:69
-msgid ""
-"Check the new config file \"config/clean_url.config.php\" and remove the old "
-"one in the config directory of Omeka."
-msgstr ""
-
-#: data/scripts/upgrade.php:189 Module.php:93
+#: data/scripts/upgrade.php:37 Module.php:145
 #, php-format
-msgid "This module requires the module \"%s\", version %s or above."
+msgid "The module %1$s should be upgraded to version %2$s or later."
 msgstr ""
 
-#: Module.php:227
+#: data/scripts/upgrade.php:41
+msgid "Missing requirement. Unable to upgrade."
+msgstr ""
+
+#: Module.php:378
 msgid ""
 "\"Clean Url\" module allows to have clean, readable and search engine "
 "optimized urls for pages and resources, like https://example.net/"
 "item_set_identifier/item_identifier."
 msgstr ""
 
-#: Module.php:229
+#: Module.php:380
 msgid ""
 "For identifiers, it is recommended to use a pattern that includes at least "
 "one letter to avoid confusion with internal numerical ids."
 msgstr ""
 
-#: Module.php:231
+#: Module.php:382
 msgid ""
 "For a good seo, it’s not recommended to have multiple urls for the same "
 "resource."
 msgstr ""
 
-#: Module.php:233
+#: Module.php:384
 #, php-format
 msgid "See %s for more information."
 msgstr ""
 
-#: Module.php:239
-#, php-format
-msgid ""
-"%sWarning%s: the config of the module cannot be saved in \"config/cleanurl."
-"config.php\". It is required to skip the site paths."
-msgstr ""
-
-#: Module.php:510
+#: Module.php:689
 msgid "[none]"
 msgstr ""
 
-#: src/Generic/AbstractModule.php:80 src/Generic/AbstractModule.php:88
-#: src/Generic/AbstractModule.php:861
-#, php-format
-msgid "This module requires the module \"%s\"."
+#: data/scripts/upgrade.php:48 Module.php:155
+msgid "The directory \"{directory}\" is not writeable."
 msgstr ""
 
-#: src/Generic/AbstractModule.php:93
-#, php-format
-msgid "This module requires modules \"%s\"."
-msgstr ""
-
-#: src/Generic/AbstractModule.php:101
-msgid "This module has resources that cannot be installed."
-msgstr ""
-
-#: src/Generic/AbstractModule.php:108
-msgid ""
-"This module cannot install its tables, because they exist already. Try to "
-"remove them first."
-msgstr ""
-
-#: src/Generic/AbstractModule.php:369
-#, php-format
-msgid "The module removed tables \"%s\" from a previous broken install."
-msgstr ""
-
-#: src/Generic/AbstractModule.php:856
-#, php-format
-msgid "This module requires the module \"%1$s\", version %2$s or above."
-msgstr ""
-
-#: src/Generic/AbstractModule.php:953
-#, php-format
-msgid ""
-"The module \"%s\" was automatically deactivated because the dependencies are "
-"unavailable."
-msgstr ""
-
-#: data/scripts/upgrade.php:58
+#: data/scripts/upgrade.php:82
 msgid ""
 "Your previous version is too old to do a direct upgrade to the current "
 "version. Upgrade to version 3.15.13 first, or uninstall/reinstall the module."
 msgstr ""
 
-#: data/scripts/upgrade.php:66 data/scripts/upgrade.php:146
+#: data/scripts/upgrade.php:89 data/scripts/upgrade.php:173
+msgid ""
+"Unable to copy config files \"config/clean_url.config.php\" and/or \"config/"
+"clean_url.dynamic.php\" in the config directory of Omeka."
+msgstr ""
+
+#: data/scripts/upgrade.php:93 data/scripts/upgrade.php:176
 msgid ""
 "The file \"clean_url.config.php\" and/or \"config/clean_url.dynamic.php\" in "
 "the config directory of Omeka is not writeable."
 msgstr ""
 
-#: data/scripts/upgrade.php:157 data/scripts/upgrade.php:181
+#: data/scripts/upgrade.php:97
 msgid ""
-"The file \"config/cleanurl.config.php\" at the root of Omeka is not "
-"writeable."
+"Check the new config file \"config/clean_url.config.php\" and remove the old "
+"one in the config directory of Omeka."
 msgstr ""
 
-#: data/scripts/upgrade.php:162
+#: data/scripts/upgrade.php:187
 msgid ""
 "The module has been rewritten and the whole configuration has been "
 "simplified. You should check your config, because the upgrade of the "
 "configuration is not automatic."
 msgstr ""
 
-#: Module.php:86 Module.php:591
+#: data/scripts/upgrade.php:208
 msgid ""
-"The file \"cleanurl.config.php\" in the config directory of Omeka is not "
-"writeable."
+"This module requires the module \"{module}\", version {version} or above."
 msgstr ""
 
-#: Module.php:280
+#: data/scripts/upgrade.php:343
+msgid "The specific config file is no more needed and was removed."
+msgstr ""
+
+#: Module.php:454
+msgid "Set a default site if you want to remove the part \"/s/site-slug\"."
+msgstr ""
+
+#: Module.php:471
 msgid ""
-"The config of the module cannot be saved in \"config/cleanurl.config.php\". "
-"It is required to skip the site paths."
+"The sites \"{site_slugs}\" use a reserved string which prevents \"/s/site-"
+"slug\" from being removed. Rename these sites if you want to skip \"/s/site-"
+"slug\". See the {link}list of reserved strings{link_end}."
 msgstr ""
 
-#: Module.php:317
-msgid "There is no default site: \"/s/site-slug\" cannot be empty or skipped."
-msgstr ""
-
-#: Module.php:333
-#, php-format
+#: Module.php:486
 msgid ""
-"The sites \"%s\" use a reserved string and the \"/s/site-slug\" cannot be "
-"skipped."
+"The sites pages \"{page_slugs}\" use a reserved string or a site slug which "
+"prevents \"/s/site-slug\" from being removed. Rename these pages if you want "
+"to skip \"/s/site-slug\". See the {link}list of reserved strings{link_end}."
 msgstr ""
 
-#: Module.php:347
-#, php-format
+#: Module.php:501
 msgid ""
-"The site pages \"%s\" use a reserved string and \"/s/site-slug\" cannot be "
-"skipped."
+"The prefix \"{slug}\" is reserved, which prevents from being used as a "
+"prefix. Use another prefix. See the {link}list of reserved strings{link_end}."
 msgstr ""
 
-#: Module.php:360
-#, php-format
+#: Module.php:512
 msgid ""
-"The slug \"%s\" is used or reserved and the prefix for sites cannot be "
-"updated."
+"The prefix \"{slug}\" is already set for a site, which prevents from being "
+"used as a prefix. Use another prefix or rename the site. See the {link}list "
+"of reserved strings{link_end}."
 msgstr ""
 
-#: Module.php:375
-#, php-format
+#: Module.php:529
 msgid ""
-"The sites \"%s\" use a reserved string and the prefix for sites cannot be "
-"removed."
+"The sites \"{site_slugs}\" use a reserved string which prevents the prefix "
+"for site from being removed. Rename these sites if you want to skip the "
+"prefix. See the {link}list of reserved strings{link_end}."
 msgstr ""
 
-#: Module.php:388
-#, php-format
+#: Module.php:544
 msgid ""
-"The slug \"%s\" is used or reserved and the prefix for pages cannot be "
-"updated."
+"The prefix \"{slug}\" is reserved, which prevents from being used as a "
+"prefix for pages. Use another prefix. See the {link}list of reserved "
+"strings{link_end}."
 msgstr ""
 
-#: Module.php:403
-#, php-format
+#: Module.php:555
 msgid ""
-"The site pages \"%s\" use a reserved string and the prefix for pages cannot "
-"be removed."
+"The prefix \"{slug}\" is already set for a site, which prevents from being "
+"used as a prefix for pages. Use another prefix or rename the site. See the "
+"{link}list of reserved strings{link_end}."
 msgstr ""
 
-#: Module.php:404
-msgid "\", \""
-msgstr ""
-
-#: Module.php:446 Module.php:451 Module.php:944
-#, php-format
+#: Module.php:572
 msgid ""
-"A pattern for \"%s\", for example \"[a-zA-Z0-9_-]+\", is required to use the "
-"path \"%s\"."
+"The sites pages \"{page_slugs}\" use a reserved string which prevents the "
+"prefix for pages from being removed. Rename these pages if you want to skip "
+"the prefix. See the {link}list of reserved strings{link_end}."
 msgstr ""
 
-#: Module.php:575
-#, php-format
+#: Module.php:620 Module.php:628 Module.php:1270
 msgid ""
-"The slug \"%s\" is used or reserved. A random string has been automatically "
-"appended."
+"A pattern for \"{resource_type}\", for example \"[a-zA-Z0-9_-]+\", is "
+"required to use the path \"{path}\"."
 msgstr ""
 
-#: Module.php:847
-#, php-format
+#: Module.php:781
 msgid ""
-"The path \"%s\" for item sets should contain one and only one item set "
+"The slug \"{slug}\" is used or reserved. A random string has been "
+"automatically appended."
+msgstr ""
+
+#: Module.php:1108
+msgid ""
+"The path \"{path}\" for item sets should contain one and only one item set "
 "identifier."
 msgstr ""
 
-#: Module.php:865
-#, php-format
-msgid "The path \"%s\" for item sets should not contain identifier \"%s\"."
-msgstr ""
-
-#: Module.php:882
-#, php-format
+#: Module.php:1129
 msgid ""
-"The path \"%s\" for items should contain one and only one item identifier."
+"The path \"{path}\" for item sets should not contain identifier "
+"\"{identifier}\"."
 msgstr ""
 
-#: Module.php:897
-#, php-format
-msgid "The path \"%s\" for items should not contain identifier \"%s\"."
-msgstr ""
-
-#: Module.php:915
-#, php-format
+#: Module.php:1149
 msgid ""
-"The path \"%s\" for medias should contain one and only one item identifier."
+"The path \"{path}\" for items should contain one and only one item "
+"identifier."
 msgstr ""
 
-#: Module.php:926
-#, php-format
-msgid "The path \"%s\" for medias should not contain identifier \"%s\"."
-msgstr ""
-
-#: Module.php:934
-#, php-format
-msgid "The path \"%s\" for medias should contain an item identifier."
-msgstr ""
-
-#: Module.php:947
-#, php-format
+#: Module.php:1167
 msgid ""
-"A short pattern for \"%s\", for example \"[a-zA-Z0-9_-]+\", is required to "
-"use the path \"%s\"."
+"The path \"{path}\" for items should not contain identifier \"{identifier}\"."
+msgstr ""
+
+#: Module.php:1188
+msgid ""
+"The path \"{path}\" for medias should contain one and only one item "
+"identifier."
+msgstr ""
+
+#: Module.php:1202
+msgid ""
+"The path \"{path}\" for medias should not contain identifier \"{identifier}"
+"\"."
+msgstr ""
+
+#: Module.php:1213
+msgid "The path \"{path}\" for medias should contain an item identifier."
+msgstr ""
+
+#: Module.php:1233
+msgid ""
+"The path \"{path}\" for digital objects should contain one and only one "
+"digital object identifier."
+msgstr ""
+
+#: Module.php:1257
+msgid ""
+"The path \"{path}\" for digital objects should not contain identifier "
+"\"{identifier}\"."
+msgstr ""
+
+#: Module.php:1276
+msgid ""
+"A short pattern for \"{resource_type}\", for example \"[a-zA-Z0-9_-]+\", is "
+"required to use the path \"{path}\"."
 msgstr ""
 
 #: src/View/Helper/GetMediaFromPosition.php:58
@@ -290,61 +262,76 @@ msgstr ""
 msgid "Medias"
 msgstr ""
 
-#: src/Form/ConfigForm.php:108
+#: src/Form/ConfigForm.php:107
+msgid "Digital objects"
+msgstr ""
+
+#: src/Form/ConfigForm.php:132
+msgid "Add a canonical link to the clean url"
+msgstr ""
+
+#: src/Form/ConfigForm.php:133
+msgid ""
+"On public resource and page views, add a \"canonical\" link to the clean url "
+"so search engines do not index the original and clean urls as duplicate "
+"pages."
+msgstr ""
+
+#: src/Form/ConfigForm.php:148
 msgid "Admin Interface"
 msgstr ""
 
-#: src/Form/ConfigForm.php:115
+#: src/Form/ConfigForm.php:155
 msgid "Use in admin board"
 msgstr ""
 
-#: src/Form/ConfigForm.php:125
+#: src/Form/ConfigForm.php:165
 msgid "Other reserved routes in admin"
 msgstr ""
 
-#: src/Form/ConfigForm.php:126
+#: src/Form/ConfigForm.php:166
 msgid ""
 "This option allows to fix routes for unmanaged modules. Add them in the file "
 "cleanurl.config.php or here, one by row."
 msgstr ""
 
-#: src/Form/ConfigForm.php:144
+#: src/Form/ConfigForm.php:184
 msgid "Default path"
 msgstr ""
 
-#: src/Form/ConfigForm.php:145
+#: src/Form/ConfigForm.php:185
 msgid "Path with placeholders, without site slug."
 msgstr ""
 
-#: src/Form/ConfigForm.php:156
+#: src/Form/ConfigForm.php:196
 msgid "Short path"
 msgstr ""
 
-#: src/Form/ConfigForm.php:166
+#: src/Form/ConfigForm.php:206
 msgid "Additional paths"
 msgstr ""
 
-#: src/Form/ConfigForm.php:177
+#: src/Form/ConfigForm.php:217
 msgid "Pattern of identifier"
 msgstr ""
 
-#: src/Form/ConfigForm.php:188
+#: src/Form/ConfigForm.php:228
 msgid "Optional pattern for short identifier"
 msgstr ""
 
-#: src/Form/ConfigForm.php:198
+#: src/Form/ConfigForm.php:238
 msgid "Property for identifier"
 msgstr ""
 
-#: src/Form/ConfigForm.php:204
+#: src/Form/ConfigForm.php:244
 msgid "Select a property…"
 msgstr ""
 
-#: src/Form/ConfigForm.php:211
+#: src/Form/ConfigForm.php:251
 msgid "Prefix to select an identifier"
 msgstr ""
 
-#: src/Form/ConfigForm.php:212
+#: src/Form/ConfigForm.php:252
 msgid ""
 "This prefix allows to find one identifier when there are multiple values: "
 "\"ark:\", \"record:\", or \"doc =\". Include space if needed. Let empty to "
@@ -352,14 +339,18 @@ msgid ""
 "resource id will be used."
 msgstr ""
 
-#: src/Form/ConfigForm.php:223
+#: src/Form/ConfigForm.php:263
 msgid "The prefix is part of the identifier"
 msgstr ""
 
-#: src/Form/ConfigForm.php:233
+#: src/Form/ConfigForm.php:273
 msgid "Identifiers have slash, so don’t escape it"
 msgstr ""
 
-#: src/Form/ConfigForm.php:243
+#: src/Form/ConfigForm.php:283
 msgid "Identifiers are case sensitive"
+msgstr ""
+
+#: src/Controller/Site/PageController.php:55
+msgid "Cannot render page: no default site was set."
 msgstr ""

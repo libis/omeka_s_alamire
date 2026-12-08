@@ -1,7 +1,7 @@
 <?php
 /*
  * Copyright BibLibre, 2017
- * Copyright Daniel Berthereau, 2017-2023
+ * Copyright Daniel Berthereau, 2017-2026
  *
  * This software is governed by the CeCILL license under French law and abiding
  * by the rules of distribution of free software.  You can use, modify and/ or
@@ -29,23 +29,26 @@
 
 /**
  * @var \Laminas\View\Renderer\PhpRenderer $this
+ * @var \SearchSolr\Stdlib\SolrCore $solrCore
  * @var \SearchSolr\Api\Representation\SolrMapRepresentation $map
+ * @var string $resourceName
  * @var \SearchSolr\Form\Admin\SolrMapForm $form
+ * @var array $schema
+ * @var array $sourceLabels
  */
 
-$translate = $this->plugin('translate');
+$plugins = $this->getHelperPluginManager();
+$url = $plugins->get('url');
+$assetUrl = $plugins->get('assetUrl');
+$translate = $plugins->get('translate');
+$hyperlink = $plugins->get('hyperlink');
 
-$this->htmlElement('body')->appendAttribute('class', 'solr-map create');
+$this->headLink()
+    ->appendStylesheet($assetUrl('css/search-solr-admin.css', 'SearchSolr'));
+
+$this->htmlElement('body')->appendAttribute('class', 'solr-cores solr-map create edit');
 ?>
 
-<?= $this->pageTitle($translate('Edit Solr map')) ?>
-<nav class="breadcrumbs">
-    <?php
-    echo $this->hyperlink($translate('Search'), $this->url('admin/search'));
-    echo $this->hyperlink($translate('Solr cores'), $this->url('admin/search/solr'));
-    echo $this->hyperlink(sprintf($translate('Resources list for core "%s"'), $map->solrCore()->name()), $this->url('admin/search/solr/core-id-map', ['coreId' => $map->solrCore()->id()], true));
-    echo $this->hyperlink(sprintf($translate('Maps for "%s"'), $form->getOption('resource_name')), $this->url('admin/search/solr/core-id-map-resource', ['coreId' => $map->solrCore()->id(), 'resourceName' => $form->getOption('resource_name'), 'action' => 'browseResource'], true));
-    ?>
-    <span><?= $translate('Edit') ?></span>
-</nav>
+<?= $this->pageTitle($translate('Edit map'), 1, $translate('Solr core')) ?>
+
 <?= $this->partial('search-solr/admin/map/form') ?>

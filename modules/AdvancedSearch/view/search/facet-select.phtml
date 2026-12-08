@@ -10,15 +10,21 @@ $plugins = $this->getHelperPluginManager();
 $translate = $plugins->get('translate');
 $escape = $plugins->get('escapeHtml');
 $escapeAttr = $plugins->get('escapeHtmlAttr');
+$formatNumber = $plugins->get('formatNumber');
 
-$isFacetModeDirect = ($options['mode'] ?? '') === 'link';
+$isFacetModeDirect = in_array($options['mode'] ?? null, ['link', 'js']);
 $displayCount = !empty($options['display_count']);
+
+$facetLabel = isset($options['label']) ? $translate($options['label']) : $name;
 ?>
 
-<select name="facet[<?= $name ?>][]" multiple="multiple" class="search-facet-items chosen-select" data-placeholder="<?= $translate('Select below…') ?>">
+<select name="facet[<?= $name ?>][]" multiple="multiple" class="facet-items chosen-select" aria-label="<?= $escapeAttr($facetLabel) ?>" data-placeholder="<?= $translate('Select below…') ?>">
     <?php foreach ($facetValues as $facetValue): ?>
     <option value="<?= $escapeAttr($facetValue['value']) ?>"<?= $isFacetModeDirect ? ' data-url="' . $escapeAttr($facetValue['url']) . '"' : '' ?><?= $facetValue['active'] ? ' selected="selected"' : '' ?>>
-        <?= $escape($facetValue['value']) ?><?php if ($displayCount): ?> (<span class="count"><?= $facetValue['count'] ?>)<?php endif; ?>
+        <?= $escape($facetValue['value']) ?>
+        <?php if ($displayCount): ?>
+        (<span class="count"><?= $formatNumber($facetValue['count']) ?></span>)
+        <?php endif; ?>
     </option>
     <?php endforeach; ?>
 </select>

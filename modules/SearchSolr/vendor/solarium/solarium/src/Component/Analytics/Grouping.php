@@ -137,6 +137,7 @@ class Grouping extends Configurable implements \JsonSerializable
     /**
      * {@inheritdoc}
      */
+    #[\ReturnTypeWillChange]
     public function jsonSerialize()
     {
         return array_filter([

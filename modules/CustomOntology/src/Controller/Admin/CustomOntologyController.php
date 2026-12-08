@@ -1,13 +1,17 @@
 <?php declare(strict_types=1);
+
 namespace CustomOntology\Controller\Admin;
 
 use CustomOntology\Form\CustomOntologyForm;
+use CustomOntology\Form\DeleteTermsForm;
 use Doctrine\ORM\EntityManager;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\ViewModel;
 use Omeka\Entity\Property;
 use Omeka\Entity\ResourceClass;
 use Omeka\Entity\Vocabulary;
+use Omeka\Mvc\Exception\NotFoundException;
+use Omeka\Mvc\Exception\PermissionDeniedException;
 use Omeka\Stdlib\Message;
 
 class CustomOntologyController extends AbstractActionController
@@ -84,31 +88,32 @@ class CustomOntologyController extends AbstractActionController
 
         $params = $form->getData();
         $action = $this->params()->fromPost('submit', 'submit');
+        $isSubmit = $action !== 'download';
+        $isDownload = $action === 'download';
 
         // TODO Move validation inside form.
         $valid = [];
-        $valid['ontology'] = $this->validateOntology(
-            $params['ontology_fieldset'],
-            $action !== 'download'
-        );
+        $valid['ontology'] = $this->validateOntology($params['ontology_fieldset'], $isSubmit);
         if ($valid['ontology'] && $valid['ontology']['o:prefix']) {
             $this->ontologyPrefix = $valid['ontology']['o:prefix'];
         }
 
         $valid['resource_classes'] = $this->validateResourceClasses(
             $params['resource_classes_fieldset']['resource_classes'],
-            $action === 'download'
+            $isDownload
         );
         $valid['properties'] = $this->validateProperties(
             $params['properties_fieldset']['properties'],
-            $action === 'download'
+            $isDownload
         );
 
-        if (is_null($valid['ontology'])
-            || is_null($valid['resource_classes'])
-            || is_null($valid['properties'])
+        if ($valid['ontology'] === null
+            || $valid['resource_classes'] === null
+            || $valid['properties'] === null
         ) {
-            $this->messenger()->addWarning('An error was found. Turtle cannot be created. Nothing was imported.'); // @translate
+            $this->messenger()->addWarning(
+                'An error was found. Turtle cannot be created. Nothing was imported.' // @translate
+            );
             return $view;
         }
 
@@ -117,13 +122,12 @@ class CustomOntologyController extends AbstractActionController
             return $view;
         }
 
-        if ($action === 'download') {
+        if ($isDownload) {
             $turtle = $this->createTurtle($valid);
             if (empty($turtle)) {
                 $this->messenger()->addError(sprintf('Unable to create the ontology.')); // @translate
                 return $view;
             }
-
             $filename = (empty($valid['ontology']['o:prefix']) ? 'ontology' : $valid['ontology']['o:prefix']) . '.ttl';
             return $this->responseAsFile($turtle, $filename, 'text/turtle');
         }
@@ -147,7 +151,7 @@ class CustomOntologyController extends AbstractActionController
                 'The vocabulary "%1$s" (%2$s) has been created (%3$sapi%4$s).', // @translate
                 '<a href="' . $urlHelper('admin/default', ['controller' => 'vocabulary']) . '">' . $vocabulary->label() . '</a>',
                 $vocabulary->prefix(),
-                '<a href="' . $urlHelper('api/default', ['resource' => 'vocabularies', 'id' => $vocabulary->id()]) . '" targer="_blank">', '</a>'
+                '<a href="' . $urlHelper('api/default', ['resource' => 'vocabularies', 'id' => $vocabulary->id()]) . '" target="_blank">', '</a>'
             );
             $message->setEscapeHtml(false);
             $this->messenger()->addSuccess($message);
@@ -159,9 +163,7 @@ class CustomOntologyController extends AbstractActionController
         $this->entityManager->flush();
 
         if ($resultResourceClasses) {
-            $createds = array_map(function ($v) {
-                return $v['term'];
-            }, $valid['resource_classes']);
+            $createds = array_map(fn ($v) => $v['term'], $valid['resource_classes']);
             $this->messenger()->addSuccess(new Message(
                 '%d resource classes have been created: %s.', // @translate
                 count($valid['resource_classes']), implode(', ', $createds)
@@ -169,9 +171,7 @@ class CustomOntologyController extends AbstractActionController
         }
 
         if ($resultProperties) {
-            $createds = array_map(function ($v) {
-                return $v['term'];
-            }, $valid['properties']);
+            $createds = array_map(fn ($v) => $v['term'], $valid['properties']);
             $this->messenger()->addSuccess(new Message(
                 '%d properties have been created: %s.', // @translate
                 count($valid['properties']), implode(', ', $createds)
@@ -180,6 +180,158 @@ class CustomOntologyController extends AbstractActionController
 
         $form->init();
         return $view;
+    }
+
+    /**
+     * List the terms of a vocabulary of the module and delete the unused ones.
+     *
+     * Only the vocabularies managed by the module can be processed, and a term
+     * is deleted only when it is not used anywhere (resources, templates,
+     * settings and search configs).
+     */
+    public function vocabularyAction()
+    {
+        try {
+            /** @var \Omeka\Entity\Vocabulary $vocabulary */
+            $vocabulary = $this->api()->read(
+                'vocabularies',
+                (int) $this->params('id'),
+                [],
+                ['responseContent' => 'resource']
+            )->getContent();
+        } catch (\Omeka\Api\Exception\NotFoundException $e) {
+            throw new NotFoundException;
+        }
+
+        if (!$this->isManagedVocabulary($vocabulary->getPrefix(), $vocabulary->getNamespaceUri())) {
+            throw new NotFoundException;
+        }
+
+        if (!$this->isAllowedToDeleteTerms($vocabulary)) {
+            throw new PermissionDeniedException(sprintf(
+                'Permission denied for the current user to delete the terms of the vocabulary "%s".', // @translate
+                $vocabulary->getPrefix()
+            ));
+        }
+
+        $terms = $this->vocabularyTerms($vocabulary);
+        $usages = [
+            'resource_classes' => $this->termUsages('resource_classes', $terms['resource_classes']),
+            'properties' => $this->termUsages('properties', $terms['properties']),
+        ];
+
+        /** @var \CustomOntology\Form\DeleteTermsForm $form */
+        $form = $this->getForm(DeleteTermsForm::class);
+        foreach ($terms as $type => $list) {
+            $unused = [];
+            foreach ($list as $id => $term) {
+                if (!$this->plugin('termUsages')->isUsed($usages[$type][$id])) {
+                    $unused[$id] = $term;
+                }
+            }
+            $form->get($type)->setValueOptions($unused);
+        }
+
+        if ($this->getRequest()->isPost()) {
+            $form->setData($this->getRequest()->getPost());
+            if (!$form->isValid()) {
+                $this->messenger()->addFormErrors($form);
+            } else {
+                $data = $form->getData();
+                $deleted = $this->deleteUnusedTerms($vocabulary, [
+                    'resource_classes' => array_map('intval', $data['resource_classes'] ?? []),
+                    'properties' => array_map('intval', $data['properties'] ?? []),
+                ]);
+                if ($deleted === null) {
+                    $this->messenger()->addWarning('No term selected.'); // @translate
+                } else {
+                    return $this->redirect()->toRoute(null, [], true);
+                }
+            }
+        }
+
+        return new ViewModel([
+            'vocabulary' => $this->api()->read('vocabularies', $vocabulary->getId())->getContent(),
+            'terms' => $terms,
+            'usages' => $usages,
+            'form' => $form,
+        ]);
+    }
+
+    /**
+     * The terms are deleted via the api, but the vocabulary is checked too,
+     * because the core restricts the update of the vocabulary to its owner for
+     * a site admin, but not the deletion of its terms.
+     */
+    protected function isAllowedToDeleteTerms(Vocabulary $vocabulary): bool
+    {
+        return $this->userIsAllowed($vocabulary, 'update')
+            && $this->userIsAllowed(\Omeka\Api\Adapter\ResourceClassAdapter::class, 'delete')
+            && $this->userIsAllowed(\Omeka\Api\Adapter\PropertyAdapter::class, 'delete');
+    }
+
+    /**
+     * @return array Terms ("prefix:localName") by id, by type.
+     */
+    protected function vocabularyTerms(Vocabulary $vocabulary): array
+    {
+        $prefix = $vocabulary->getPrefix();
+        $terms = ['resource_classes' => [], 'properties' => []];
+        foreach ($vocabulary->getResourceClasses() as $resourceClass) {
+            $terms['resource_classes'][$resourceClass->getId()] = $prefix . ':' . $resourceClass->getLocalName();
+        }
+        foreach ($vocabulary->getProperties() as $property) {
+            $terms['properties'][$property->getId()] = $prefix . ':' . $property->getLocalName();
+        }
+        foreach ($terms as &$list) {
+            asort($list);
+        }
+        unset($list);
+        return $terms;
+    }
+
+    /**
+     * Delete the selected terms that belong to the vocabulary and that are
+     * still unused: they may have been used since the display of the form.
+     *
+     * @param array $selected Ids by type.
+     * @return array|null Deleted terms, or null when nothing was selected.
+     */
+    protected function deleteUnusedTerms(Vocabulary $vocabulary, array $selected): ?array
+    {
+        if (!array_filter($selected)) {
+            return null;
+        }
+
+        $terms = $this->vocabularyTerms($vocabulary);
+        $deleted = [];
+        $skipped = [];
+        foreach ($selected as $type => $ids) {
+            $list = array_intersect_key($terms[$type], array_flip($ids));
+            $usages = $this->termUsages($type, $list);
+            foreach ($list as $id => $term) {
+                if ($this->plugin('termUsages')->isUsed($usages[$id])) {
+                    $skipped[] = $term;
+                    continue;
+                }
+                $this->api()->delete($type, $id);
+                $deleted[] = $term;
+            }
+        }
+
+        if ($deleted) {
+            $this->messenger()->addSuccess(new Message(
+                '%1$d terms were deleted: %2$s.', // @translate
+                count($deleted), implode(', ', $deleted)
+            ));
+        }
+        if ($skipped) {
+            $this->messenger()->addWarning(new Message(
+                'These terms are used now and were not deleted: %s.', // @translate
+                implode(', ', $skipped)
+            ));
+        }
+        return $deleted;
     }
 
     /**
@@ -206,7 +358,14 @@ class CustomOntologyController extends AbstractActionController
         }
 
         $ontology['o:prefix'] = (string) $ontology['o:prefix'];
+        $ontology['o:namespace_uri'] = (string) $ontology['o:namespace_uri'];
         $ontology['o:label'] = (string) $ontology['o:label'];
+        // Without a final separator, the local names would be appended to the
+        // last segment of the namespace.
+        if (!in_array(substr($ontology['o:namespace_uri'], -1), ['/', '#'], true)) {
+            $this->messenger()->addError('The namespace uri must end with "/" or "#".'); // @translate
+            return;
+        }
         if (strtolower($ontology['o:prefix']) !== $ontology['o:prefix']) {
             $this->messenger()->addError('The prefix of the ontology must be lowercase.'); // @translate
             return;
@@ -214,6 +373,14 @@ class CustomOntologyController extends AbstractActionController
 
         if (!preg_match('~^[a-z][a-z0-9]*$~', $ontology['o:prefix'])) {
             $this->messenger()->addError('The prefix must start with an alphabetic character and must contain only alphanumeric characters.'); // @translate
+            return;
+        }
+
+        if ($this->isReservedPrefix($ontology['o:prefix'])) {
+            $this->messenger()->addError(new Message(
+                'The prefix "%s" is reserved by Omeka.', // @translate
+                $ontology['o:prefix']
+            ));
             return;
         }
 
@@ -230,7 +397,11 @@ class CustomOntologyController extends AbstractActionController
         }
 
         $api = $this->api();
-        $vocabulary = $api->searchOne('vocabularies', ['prefix' => $ontology['o:prefix']])->getContent();
+        try {
+            $vocabulary = $api->read('vocabularies', ['prefix' => $ontology['o:prefix']])->getContent();
+        } catch (\Throwable $e) {
+            $vocabulary = null;
+        }
         if (!empty($vocabulary)) {
             $this->messenger()->addWarning(new Message(
                 'An ontology exists for the prefix "%s".', // @translate
@@ -239,7 +410,11 @@ class CustomOntologyController extends AbstractActionController
             return;
         }
 
-        $vocabulary = $api->searchOne('vocabularies', ['namespace_uri' => $ontology['o:namespace_uri']])->getContent();
+        try {
+            $vocabulary = $api->read('vocabularies', ['namespaceUri' => $ontology['o:namespace_uri']])->getContent();
+        } catch (\Throwable $e) {
+            $vocabulary = null;
+        }
         if (!empty($vocabulary)) {
             $this->messenger()->addWarning(new Message(
                 'An ontology exists for the namespace uri "%s".', // @translate
@@ -249,6 +424,21 @@ class CustomOntologyController extends AbstractActionController
         }
 
         return $ontology;
+    }
+
+    /**
+     * Check if a prefix is reserved by Omeka.
+     *
+     * The api refuses the reserved prefixes too, but without the reason.
+     */
+    protected function isReservedPrefix(string $prefix): bool
+    {
+        foreach ($this->reservedPrefixes as $reservedPrefix) {
+            if (preg_match("/$reservedPrefix/", $prefix)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -281,7 +471,7 @@ class CustomOntologyController extends AbstractActionController
      * Check if the elements are valid.
      *
      * @param string $elements
-     * @param string $type "resouce_classes" or "properties"
+     * @param string $type "resource_classes" or "properties"
      * @param bool $keepExisting Keep all good elements in the returned array,
      * even if the elements that exist in Omeka.
      * @return array|null Null if error.
@@ -296,14 +486,17 @@ class CustomOntologyController extends AbstractActionController
             return;
         }
 
+        /**
+         * @var \Omeka\Mvc\Controller\Plugin\Api $api
+         */
         $result = [];
         $api = $this->api();
         $hasError = false;
         $addedTerms = [];
         $addedLabels = [];
 
-        // The str_replace() allows to fix Apple copy/paste.
-        $elements = array_filter(array_map('trim', explode("\n", str_replace(["\r\n", "\n\r", "\r"], ["\n", "\n", "\n"], $elements))));
+        // The strtr() allows to fix Apple copy/paste.
+        $elements = array_filter(array_map('trim', explode("\n", strtr($elements, ["\r\n" => "\n", "\n\r" => "\n", "\r" => "\n"]))));
 
         foreach ($elements as $key => $elementString) {
             $row = $key + 1;
@@ -396,10 +589,11 @@ class CustomOntologyController extends AbstractActionController
 
             $prefix = $matches[1];
             $element['o:local_name'] = $matches[2];
-            $vocabulary = $api->searchOne('vocabularies',
-                ['prefix' => $prefix],
-                ['responseContent' => 'resource']
-            )->getContent();
+            try {
+                $vocabulary = $api->read('vocabularies', ['prefix' => $prefix], [], ['responseContent' => 'resource'])->getContent();
+            } catch (\Throwable $e) {
+                $vocabulary = null;
+            }
             if (empty($vocabulary) && $prefix !== $this->ontologyPrefix) {
                 $hasError = true;
                 $this->messenger()->addError(new Message(
@@ -420,10 +614,14 @@ class CustomOntologyController extends AbstractActionController
                 }
 
                 if (!$keepExisting) {
-                    $existingTerm = $api->searchOne($type, [
-                        'vocabulary_id' => $vocabulary->getId(),
-                        'local_name' => $element['o:local_name'],
-                    ])->getContent();
+                    try {
+                        $existingTerm = $api->read($type, [
+                            'vocabulary' => $vocabulary->getId(),
+                            'localName' => $element['o:local_name'],
+                        ])->getContent();
+                    } catch (\Throwable $e) {
+                        $existingTerm = null;
+                    }
                     if ($existingTerm) {
                         $this->messenger()->addWarning(new Message(
                             '%s: The term "%s" exists and is skipped.', // @translate
@@ -433,23 +631,21 @@ class CustomOntologyController extends AbstractActionController
                     }
                 }
 
-                // TODO Check owner of the vocabulary?
+                // The terms are saved via the entity manager, so the rights are
+                // checked here.
+                if (!$this->userIsAllowed($vocabulary, 'update')) {
+                    $hasError = true;
+                    $this->messenger()->addError(new Message(
+                        '%s: You are not allowed to add a term to the vocabulary "%s".', // @translate
+                        $textMessage, $prefix
+                    ));
+                    continue;
+                }
 
                 $element['o:vocabulary'] = $vocabulary;
             }
             // New ontology, specified in the post.
             else {
-                foreach ($this->reservedPrefixes as $reservedPrefix) {
-                    if (preg_match("/$reservedPrefix/", $prefix)) {
-                        $hasError = true;
-                        $this->messenger()->addError(new Message(
-                            '%s: The prefix "%s" is reserved by Omeka.', // @translate
-                            $textMessage, $prefix
-                        ));
-                        continue 2;
-                    }
-                }
-
                 $element['o:vocabulary'] = $prefix;
             }
 
@@ -544,7 +740,7 @@ class CustomOntologyController extends AbstractActionController
      * custom elements. The method doesn't flush created elements.
      *
      * @param array $elements
-     * @param string $type "resouce_classes" or "properties"
+     * @param string $type "resource_classes" or "properties"
      * @return bool|null
      */
     protected function saveElements(array $elements, $type)

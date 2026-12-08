@@ -1,0 +1,633 @@
+<?php
+/**
+ * @var \Laminas\View\Renderer\PhpRenderer $this
+ * @var \SearchSolr\Stdlib\SolrCore $solrCore
+ */
+
+$plugins = $this->getHelperPluginManager();
+$url = $plugins->get('url');
+$partial = $plugins->get('partial');
+$escape = $plugins->get('escapeHtml');
+$assetUrl = $plugins->get('assetUrl');
+$translate = $plugins->get('translate');
+$hyperlink = $plugins->get('hyperlink');
+$escapeAttr = $plugins->get('escapeHtmlAttr');
+
+$this->headLink()
+    ->appendStylesheet($assetUrl('css/common-page-action-menu.css', 'Common'))
+    ->appendStylesheet($assetUrl('css/common-dialog-admin.css', 'Common'))
+    ->appendStylesheet($assetUrl('css/search-solr-admin.css', 'SearchSolr'));
+$this->headScript()
+    ->appendFile($assetUrl('js/common-page-action-menu.js', 'Common'), 'text/javascript', ['defer' => 'defer'])
+    ->appendFile($assetUrl('js/common-dialog.js', 'Common'), 'text/javascript', ['defer' => 'defer'])
+    ->appendFile($assetUrl('js/search-solr-admin.js', 'SearchSolr'), 'text/javascript', ['defer' => 'defer']);
+
+$this->htmlElement('body')->appendAttribute('class', 'solr-cores show solr-core-map-browse browse');
+?>
+
+<?= $this->pageTitle($solrCore->name(), 1, $translate('Solr core')) ?>
+
+<?= $partial('search-solr/admin/core/section-nav', ['solrCore' => $solrCore, 'active' => 'indexes']) ?>
+
+<div id="page-actions">
+    <?php // $this->trigger('view.show.page_actions', ['resource' => $solrCore]); ?>
+    <div class="page-action-menu">
+        <?php if ($solrCore->userIsAllowed('update')): ?>
+        <div class="with-sub-menu">
+            <a href="#" class="button expand" aria-label="<?= $translate('Expand') ?>" title="<?= $translate('Expand') ?>">
+                <?= $translate('Maintenance') ?>
+            </a>
+            <ul class="collapsible">
+                <li class="menu-group">
+                    <span class="menu-group-label" id="solr-menu-maps"><?= $translate('Maps') ?></span>
+                    <ul aria-labelledby="solr-menu-maps">
+                <li><?= $hyperlink($translate('Align the maps…'), '#', [
+                    'data-sidebar-selector' => '#sidebar',
+                    'class' => 'link sidebar-content',
+                    'data-sidebar-content-url' => $solrCore->adminUrl('sync-maps'),
+                    'title' => $translate('Create the maps for the sources you choose (search configs, settings, resource templates, used properties), and optionally remove the unused ones. System maps are kept; a snapshot allows to restore.')]) ?></li>
+                <li><?= $hyperlink($translate('Add a custom map'), $solrCore->resourceMapUrl('resources', 'add'), [
+                    'class' => 'link',
+                    'title' => $translate('Add one map by hand for a special source or with custom settings (formatter, pool filters, boost). The resource scope is chosen in the form.')]) ?></li>
+                <li><?= $hyperlink($translate('Remove unused maps…'), '#', [
+                    'data-sidebar-selector' => '#sidebar',
+                    'class' => 'link sidebar-content',
+                    'data-sidebar-content-url' => $solrCore->adminUrl('clean-maps'),
+                    'title' => $translate('Remove the maps referenced by no facet, filter, sort, query, suggester or setting; the required, system, manual and customized maps are kept.')]) ?></li>
+                <li><?= $hyperlink($translate('Manage the manual maps automatically…'), '#', [
+                    'data-sidebar-selector' => '#sidebar',
+                    'class' => 'link sidebar-content',
+                    'data-sidebar-content-url' => $solrCore->adminUrl('unfreeze-maps'),
+                    'title' => $translate('Clear the "manual" flag of every map, so the alignment manages them again. Useful on a core where all the maps were built by hand.')]) ?></li>
+                    </ul>
+                </li>
+                <li class="menu-group">
+                    <span class="menu-group-label" id="solr-menu-schema"><?= $translate('Schema and core') ?></span>
+                    <ul aria-labelledby="solr-menu-schema">
+                <li><?= $hyperlink($translate('Search configuration…'), '#', [
+                    'data-sidebar-selector' => '#sidebar',
+                    'class' => 'link sidebar-content',
+                    'data-sidebar-content-url' => $solrCore->adminUrl('analyzer-config'),
+                    'title' => $translate('Configure the analyzer of the catchall field "_text_" used for the full-text search.')]) ?></li>
+                <li><?= $hyperlink($translate('Suggest configuration…'), '#', [
+                    'data-sidebar-selector' => '#sidebar',
+                    'class' => 'link sidebar-content',
+                    'data-sidebar-content-url' => $solrCore->adminUrl('suggest-config'),
+                    'title' => $translate('Configure the "suggest_txt" field used for autocompletion.')]) ?></li>
+                <li><?= $hyperlink($translate('Reduce to max fields'), $solrCore->adminUrl('reduce-maps'), [
+                    'class' => 'link',
+                    'title' => $translate('Remove extra maps to stay within Solr maxFields limit.')]) ?></li>
+                <li><?= $hyperlink($translate('Reset values visibility'), $solrCore->adminUrl('reset-maps-visibility'), [
+                    'class' => 'link',
+                    'title' => $translate('Reset all maps to "follow engine" visibility. Maps on a public engine will stop indexing private values.')]) ?></li>
+                <?php
+                try {
+                    $hasCatchall = $solrCore->schema()->checkDefaultField();
+                } catch (\Exception $e) {
+                    // Solr unreachable: hide the schema-dependent entries.
+                    $hasCatchall = null;
+                }
+                ?>
+                <?php if ($hasCatchall === false): ?>
+                <li><?= $hyperlink($translate('Create _text_'), $solrCore->adminUrl('create-catchall'), [
+                    'class' => 'link',
+                    'title' => $translate('Create the catchall copyField "_text_" for optimized full-text search. Reindexing will be required.')]) ?></li>
+                <?php elseif ($hasCatchall === true): ?>
+                <li><?= $hyperlink($translate('Delete _text_'), $solrCore->adminUrl('delete-catchall'), [
+                    'class' => 'link',
+                    'title' => $translate('Remove the catchall copyField "_text_". Full-text search via "_text_" will stop working until it is recreated.')]) ?></li>
+                <?php endif; ?>
+                <li><?= $hyperlink($translate('Disable data-driven schema'), $solrCore->adminUrl('disable-data-driven'), [
+                    'class' => 'link',
+                    'title' => $translate('Recommended for production: this module manages its own fields through the maps.')]) ?></li>
+                <li><?= $hyperlink($translate('Optimize index'), $solrCore->adminUrl('optimize'), [
+                    'class' => 'link',
+                    'title' => $translate('Rewrite all indexes in background to finalize a Solr version migration or reclaim deleted-document space.')]) ?></li>
+                <li><?= $hyperlink($translate('Check index parity'), $solrCore->adminUrl('check-parity') . '?full=1', [
+                    'class' => 'link',
+                    'target' => '_blank',
+                    'title' => $translate('Compare the resources of the api with the documents of the index: missing resources, documents without resource, and documents not reindexed after a change of their resource.')]) ?></li>
+                <li><?= $hyperlink($translate('Create core on server'), $solrCore->adminUrl('create-core-on-server'), [
+                    'class' => 'link',
+                    'title' => $translate('Create and initialize the core on Solr. The config set must exist in SOLR_HOME/configsets on the server.')]) ?></li>
+                <li>
+                    <form method="post" action="<?= $escapeAttr($solrCore->adminUrl('delete-core-on-server')) ?>" onsubmit="return confirm('<?= $escapeAttr($translate('Delete this core on the Solr server? Its index and data are removed. The connection stays registered in Omeka.')) ?>');">
+                        <button type="submit" class="link"><?= $translate('Delete core on server') ?></button>
+                    </form>
+                </li>
+                    </ul>
+                </li>
+                <li class="menu-group">
+                    <span class="menu-group-label" id="solr-menu-deprecated"><?= $translate('Deprecated actions') ?></span>
+                    <ul aria-labelledby="solr-menu-deprecated">
+                <li><?= $hyperlink($translate('Recommended maps'), $solrCore->adminUrl('recommended-maps'), [
+                    'class' => 'link',
+                    'title' => $translate('Add indices (_txt, _ss, _s) to used properties, skipping _s/_ss for long values.')]) ?></li>
+                <li><?= $hyperlink($translate('Map all'), $solrCore->adminUrl('complete-maps'), [
+                    'class' => 'link',
+                    'title' => $translate('Add indices (_txt, _ss, _s) to all missing and used properties.')]) ?></li>
+                <li><?= $hyperlink($translate('Map all, observing data types'), $solrCore->adminUrl('data-types-maps'), [
+                    'class' => 'link',
+                    'title' => $translate('Add indices to all missing and used properties, determining types (_txt, _ss, _s, _is, _i, _ds, _d) by examining data.')]) ?></li>
+                <li><?= $hyperlink($translate('Add value annotation maps'), $solrCore->adminUrl('add-annotation-maps'), [
+                    'class' => 'link',
+                    'title' => $translate('Create maps for value annotations.')]) ?></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+        <?php endif; ?>
+        <?= $hyperlink($translate('Export'), $solrCore->adminUrl('export'), [
+            'class' => 'button',
+            'title' => $translate('Export maps for easier spreadsheet mapping.')]) ?>
+        <?php if ($solrCore->userIsAllowed('update')): ?>
+        <?= $hyperlink($translate('Import'), $solrCore->adminUrl('import'), [
+            'class' => 'button',
+            'title' => $translate('Import maps. Warning: it will reset the current mapping for all resources. It is recommended to export it first.')]) ?>
+        <?php endif; ?>
+        <?php // TODO Add button to reindex. ?>
+    </div>
+</div>
+
+<?php
+// Warn when another core points to the same Solr url: two cores on the same
+// physical core share one index and schema, so one overwrites the other and a
+// reindex wipes both.
+$thisUrl = $solrCore->clientUrlAdmin();
+$sharedWith = [];
+foreach ($this->api()->search('search_engines')->getContent() as $otherEngine) {
+    if ($otherEngine->id() === $solrCore->id() || $otherEngine->engineAdapterName() !== 'solarium') {
+        continue;
+    }
+    $otherCore = $otherEngine->engineAdapter() ? $otherEngine->engineAdapter()->getSolrCore() : null;
+    if ($otherCore && $otherCore->clientUrlAdmin() === $thisUrl) {
+        $sharedWith[] = $otherCore->name();
+    }
+}
+?>
+<?php if ($sharedWith): ?>
+<p class="messages"><span class="message warning"><?= $escape(sprintf($translate('This core points to the same Solr url as: %s. They share one physical index and schema, so one overwrites the other and a reindex wipes both. Give each core its own physical Solr core (a distinct core name in the url).'), implode(', ', $sharedWith))) ?></span></p>
+<?php endif; ?>
+
+<?php
+// Determine active resource type filter and view from query string.
+$activeResourceFilter = $_GET['resource_type'] ?? '';
+// The simple list is the default view.
+$isSimpleView = ($_GET['view'] ?? '') !== 'full';
+$maps = $solrCore->mapsByFieldName();
+// Collect all resource types used in maps.
+$usedResourceTypes = [];
+foreach ($maps as $fieldMaps) {
+    foreach ($fieldMaps as $map) {
+        $usedResourceTypes[$map->resourceName()] = true;
+    }
+}
+// The real names of the resource types, keyed by the name used in the maps, in
+// display order.
+$resourceTypeLabels = [
+    'generic' => $translate('Generic'),
+    'resources' => $translate('Resources (mixed)'),
+    'item_sets' => $translate('Item sets'),
+    'items' => $translate('Items'),
+    'media' => $translate('Media'),
+    'annotations' => $translate('Annotations'),
+    'digital_objects' => $translate('Digital objects'),
+    'concepts' => $translate('Concepts'),
+];
+$usedResourceTypes = array_replace(
+    array_intersect_key($resourceTypeLabels, $usedResourceTypes),
+    array_diff_key($usedResourceTypes, $resourceTypeLabels)
+);
+// Simple list: one row per distinct source, the indexes as edit links.
+$mapsBySource = [];
+foreach ($maps as $fieldMaps) {
+    foreach ($fieldMaps as $map) {
+        $mapsBySource[$map->source()][] = $map;
+    }
+}
+ksort($mapsBySource);
+// Group the sources by vocabulary; the non-property indexes (id, is_public,
+// resource_name…) go into the group "Metadata".
+$vocabLabels = [];
+foreach ($this->api()->search('vocabularies')->getContent() as $vocab) {
+    $vocabLabels[$vocab->prefix()] = $vocab->label();
+}
+$metadataLabel = $translate('Metadata');
+$mapsByVocab = [];
+$sourceVocabs = [];
+foreach ($mapsBySource as $source => $sourceMaps) {
+    $prefix = strpos($source, ':') !== false ? strtok($source, ':') : '';
+    // A composed source ("owner/o:id") is a metadata index too.
+    $vocabLabel = $prefix !== '' && strpos($source, '/') === false && isset($vocabLabels[$prefix])
+        ? $vocabLabels[$prefix]
+        : $metadataLabel;
+    $mapsByVocab[$vocabLabel][$source] = $sourceMaps;
+    $sourceVocabs[$source] = $vocabLabel;
+}
+// The group "Metadata" first, then the vocabularies alphabetically.
+uksort($mapsByVocab, fn ($a, $b) => ($a === $metadataLabel ? 0 : 1) <=> ($b === $metadataLabel ? 0 : 1) ?: strcasecmp($a, $b));
+// The real usages of each index (facets, filters, sorts, query, suggesters,
+// settings), displayed as grey info icons next to the index name.
+$fieldUsages = $solrCore->listFieldUsages();
+$usageIcons = [
+    'required' => 'fas fa-lock',
+    'system' => 'fas fa-cogs',
+    'manual' => 'fas fa-hand-paper',
+    'language' => 'fas fa-globe',
+    'facet' => 'fas fa-layer-group',
+    'filter' => 'fas fa-filter',
+    'sort' => 'fas fa-sort-amount-down',
+    'query' => 'fas fa-sliders-h',
+    'suggester' => 'fas fa-keyboard',
+    'settings' => 'fas fa-cog',
+];
+$usageLabels = [
+    'required' => $translate('Required'),
+    'system' => $translate('System'),
+    'manual' => $translate('Manual'),
+    'language' => $translate('Language'),
+    'facet' => $translate('Facet'),
+    'filter' => $translate('Filter'),
+    'sort' => $translate('Sort'),
+    'query' => $translate('Query'),
+    'suggester' => $translate('Suggester'),
+    'settings' => $translate('Settings'),
+];
+// One sentence by usage; the places are listed when there are some.
+$usageSentences = [
+    'required' => $translate('Required for Solr'),
+    'system' => $translate('Needed by Advanced Search or the modules'),
+    'manual' => $translate('Created or edited by hand: never removed by the sync'),
+    'language' => $translate('Language index for the sites of the locale: %s'),
+    'facet' => $translate('Used in facets: %s'),
+    'filter' => $translate('Used in filters: %s'),
+    'sort' => $translate('Used in sorts: %s'),
+    'query' => $translate('Used in queries: %s'),
+    'suggester' => $translate('Used in suggesters: %s'),
+    'settings' => $translate('Used in settings: %s'),
+];
+$usageTitle = function (string $usage, array $places) use ($usageSentences): string {
+    return strpos($usageSentences[$usage], '%s') === false
+        ? $usageSentences[$usage]
+        : sprintf($usageSentences[$usage], implode(', ', $places));
+};
+$usageIconsHtml = function (string $fieldName) use ($fieldUsages, $usageIcons, $usageLabels, $usageTitle, $escapeAttr): string {
+    $html = '';
+    foreach ($fieldUsages[$fieldName] ?? [] as $usage => $places) {
+        $html .= sprintf(
+            '<span class="map-usage o-icon- %1$s" role="img" aria-label="%2$s" title="%3$s"></span>',
+            $usageIcons[$usage],
+            $escapeAttr($usageLabels[$usage]),
+            $escapeAttr($usageTitle($usage, $places))
+        );
+    }
+    return $html === '' ? '' : '<span class="map-usages">' . $html . '</span>';
+};
+?>
+<div class="maps-controls">
+    <div class="maps-filters">
+        <input type="search" id="maps-filter-text"
+            placeholder="<?= $escapeAttr($translate('Filter maps…')) ?>"
+            aria-label="<?= $escapeAttr($translate('Filter maps…')) ?>"/>
+        <span class="maps-filter-type">
+            <label for="filter-resource-type"><?= $translate('Filter by type') ?></label>
+            <select id="filter-resource-type">
+                <option value=""><?= $translate('All') ?></option>
+                <?php foreach (array_keys($usedResourceTypes) as $rType): ?>
+                <option value="<?= $escapeAttr($rType) ?>"<?= $rType === $activeResourceFilter ? ' selected' : '' ?>><?= $escape($resourceTypeLabels[$rType] ?? $rType) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </span>
+    </div>
+    <div class="maps-infos">
+        <span class="maps-view-choice">
+            <span><?= $translate('Show') ?></span>
+            <label><input type="radio" name="maps-view" value="simple"<?= $isSimpleView ? ' checked' : '' ?>/> <?= $translate('By property') ?></label>
+            <label><input type="radio" name="maps-view" value="full"<?= $isSimpleView ? '' : ' checked' ?>/> <?= $translate('By index') ?></label>
+        </span>
+        <span class="maps-count-wrapper">
+            <span id="maps-count-label"
+                data-label-maps="<?= $escapeAttr($translate('Number of maps:')) ?>"
+                data-label-sources="<?= $escapeAttr($translate('Number of sources:')) ?>"><?= $isSimpleView ? $translate('Number of sources:') : $translate('Number of maps:') ?></span>
+            <span id="maps-count"></span>
+        </span>
+        <button type="button" class="button button-dialog-common maps-help-button"
+            data-dialog-selector="#dialog-index-names"
+            aria-label="<?= $escapeAttr($translate('About index names')) ?>"
+            title="<?= $escapeAttr($translate('About index names')) ?>">?</button>
+    </div>
+</div>
+
+<div class="by-source"<?= $isSimpleView ? '' : ' style="display: none;"' ?>>
+<?php if (count($mapsBySource)): ?>
+    <table class="tablesaw" data-tablesaw-mode="stack">
+        <thead>
+            <tr>
+                <th><?= $translate('Source Omeka') ?></th>
+                <th><?= $translate('Label') ?></th>
+                <th><?= $translate('Indexes') ?></th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($mapsByVocab as $vocabLabel => $vocabSources): ?>
+            <tr class="map-voc-group">
+                <th colspan="3"><?= $escape($vocabLabel) ?></th>
+            </tr>
+            <?php foreach ($vocabSources as $source => $sourceMaps):
+                $rowResourceTypes = [];
+                $rowLabel = '';
+                foreach ($sourceMaps as $map) {
+                    $rowResourceTypes[$map->resourceName()] = true;
+                    if ($rowLabel === '' && $map->setting('label')) {
+                        $rowLabel = $map->setting('label');
+                    }
+                }
+                ksort($rowResourceTypes);
+            ?>
+            <tr data-resource-types="<?= $escapeAttr(implode(' ', array_keys($rowResourceTypes))) ?>">
+                <td><?= $escape($source) ?></td>
+                <td><?= $rowLabel !== '' ? $escape($translate($rowLabel)) : '' ?></td>
+                <td class="map-index-links">
+                    <?php foreach ($sourceMaps as $map):
+                        $mapSettings = $map->settings();
+                        $fieldName = $map->fieldName();
+                        // The manual flag is not a usage of the index by a
+                        // config: it is a protection against the sync, so it
+                        // has its own line instead of being merged with them.
+                        $usageSummary = [];
+                        $manualSummary = '';
+                        foreach ($fieldUsages[$fieldName] ?? [] as $usage => $places) {
+                            if ($usage === 'manual') {
+                                $manualSummary = $usageTitle($usage, $places);
+                                continue;
+                            }
+                            $usageSummary[] = $usageTitle($usage, $places);
+                        }
+                        $detailRows = array_filter([
+                            $translate('Index') => $fieldName,
+                            $translate('Source') => $source,
+                            $translate('Label') => !empty($mapSettings['label']) ? $translate($mapSettings['label']) : '',
+                            $translate('Type') => $map->resourceName(),
+                            $translate('Used by') => implode(' · ', $usageSummary),
+                            // The provenance is said by this line alone: the
+                            // raw origin above repeated it for a manual map.
+                            $usageLabels['manual'] => $manualSummary,
+                        ]);
+                    ?>
+                    <span class="map-index-line" data-resource-type="<?= $escapeAttr($map->resourceName()) ?>">
+                        <span class="map-alias" tabindex="0" aria-describedby="map-tooltip-<?= $map->id() ?>"><span class="map-alias-text"><?= $escape($fieldName) ?></span><span class="map-tooltip" id="map-tooltip-<?= $map->id() ?>" role="tooltip"><dl>
+                            <?php foreach ($detailRows as $detailLabel => $detailValue): ?>
+                            <dt><?= $escape($detailLabel) ?></dt><dd><?= $escape($detailValue) ?></dd>
+                            <?php endforeach; ?>
+                        </dl></span></span>
+                        <?= $usageIconsHtml($fieldName) ?>
+                        <ul class="actions">
+                            <li>
+                                <?= $hyperlink('', '#', [
+                                    'data-sidebar-content-url' => $solrCore->adminUrl('list-values') . '?fieldname=' . rawurlencode($fieldName) . '&sort=' . rawurlencode('index asc'),
+                                    'data-sidebar-selector' => '#sidebar',
+                                    'class' => 'o-icon- fas fa-sort-alpha-down sidebar-content',
+                                    'title' => $translate('List indexed values alphabetically'),
+                                ]) ?>
+                            </li>
+                            <li>
+                                <?= $hyperlink('', '#', [
+                                    'data-sidebar-content-url' => $solrCore->adminUrl('list-values') . '?fieldname=' . rawurlencode($fieldName) . '&sort=' . rawurlencode('index desc'),
+                                    'data-sidebar-selector' => '#sidebar',
+                                    'class' => 'o-icon- fas fa-sort-alpha-down-alt sidebar-content',
+                                    'title' => $translate('List indexed values alphabetically (reverse)'),
+                                ]) ?>
+                            </li>
+                            <li>
+                                <?= $hyperlink('', '#', [
+                                    'data-sidebar-content-url' => $solrCore->adminUrl('list-values') . '?fieldname=' . rawurlencode($fieldName) . '&sort=' . rawurlencode('count asc'),
+                                    'data-sidebar-selector' => '#sidebar',
+                                    'class' => 'o-icon- fas fa-sort-numeric-down sidebar-content',
+                                    'title' => $translate('List indexed values by count'),
+                                ]) ?>
+                            </li>
+                            <li>
+                                <?= $hyperlink('', '#', [
+                                    'data-sidebar-content-url' => $solrCore->adminUrl('list-values') . '?fieldname=' . rawurlencode($fieldName) . '&sort=' . rawurlencode('count desc'),
+                                    'data-sidebar-selector' => '#sidebar',
+                                    'class' => 'o-icon- fas fa-sort-numeric-down-alt sidebar-content',
+                                    'title' => $translate('List indexed values by count (reverse)'),
+                                ]) ?>
+                            </li>
+                            <li>
+                                <?= $hyperlink('', $map->adminUrl('edit'), [
+                                    'class' => 'o-icon-edit',
+                                    'title' => $translate('Edit'),
+                                ]) ?>
+                            </li>
+                            <li>
+                                <a href="#"
+                                data-sidebar-content-url="<?= $escape($map->url('delete-confirm')) ?>"
+                                data-sidebar-selector="#sidebar"
+                                class="o-icon-delete sidebar-content"
+                                aria-label="<?= $escape($translate('Delete')) ?>"
+                                title="<?= $escape($translate('Delete')) ?>"></a>
+                            </li>
+                        </ul>
+                    </span>
+                    <?php endforeach; ?>
+                </td>
+            </tr>
+            <?php endforeach; ?>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+<?php endif; ?>
+</div>
+
+<div class="by-solr-index"<?= $isSimpleView ? ' style="display: none;"' : '' ?>>
+<?php if (count($maps)): ?>
+    <table class="tablesaw" data-tablesaw-mode="stack">
+        <thead>
+            <tr>
+                <th><?= $translate('Index') ?></th>
+                <th>
+                    <?php // Adapted in map/browse-resource. ?>
+                    <table aria-label="<?= $escapeAttr($translate('Maps')) ?>" class="solr-maps-table solr-maps-table-head tablesaw" data-tablesaw-mode="stack">
+                        <thead>
+                            <tr>
+                                <th><?= $translate('Source Omeka') ?></th>
+                                <th><?= $translate('Pool / Filter') ?></th>
+                                <th><?= $translate('Format') ?></th>
+                                <?php // This is the default translated label. ?>
+                                <th><?= $translate('Label') ?></th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php /** @var \SearchSolr\Api\Representation\SolrMapRepresentation[] $fieldMaps */ ?>
+            <?php foreach ($maps as $fieldName => $fieldMaps):
+            $aliases = [];
+            foreach ($fieldMaps as $map) {
+                $aliases[] = $map->alias();
+            }
+            $aliases = array_filter(array_unique($aliases));
+            ?>
+                <tr>
+                    <td>
+                        <span><?= $escape($fieldName) ?></span>
+                        <?= $usageIconsHtml($fieldName) ?>
+                        <ul class="actions">
+                            <?php if ($aliases): ?>
+                            <li class="map-aliases"><span class="map-alias"><?= implode('</span>, <span class="map-alias">', $aliases) ?></span></li>
+                            <?php endif; ?>
+                            <li>
+                                <?= $hyperlink('', '#', [
+                                    'data-sidebar-content-url' => $solrCore->adminUrl('list-values') . '?fieldname=' . rawurlencode($fieldName) . '&sort=' . rawurlencode('index asc'),
+                                    'data-sidebar-selector' => '#sidebar',
+                                    'class' => 'o-icon- fas fa-sort-alpha-down sidebar-content',
+                                    'title' => $translate('List indexed values alphabetically'),
+                                ]) ?>
+                            </li>
+                            <li>
+                                <?= $hyperlink('', '#', [
+                                    'data-sidebar-content-url' => $solrCore->adminUrl('list-values') . '?fieldname=' . rawurlencode($fieldName) . '&sort=' . rawurlencode('index desc'),
+                                    'data-sidebar-selector' => '#sidebar',
+                                    'class' => 'o-icon- fas fa-sort-alpha-down-alt sidebar-content',
+                                    'title' => $translate('List indexed values alphabetically (reverse)'),
+                                ]) ?>
+                            </li>
+                            <li>
+                                <?= $hyperlink('', '#', [
+                                    'data-sidebar-content-url' => $solrCore->adminUrl('list-values') . '?fieldname=' . rawurlencode($fieldName) . '&sort=' . rawurlencode('count asc'),
+                                    'data-sidebar-selector' => '#sidebar',
+                                    'class' => 'o-icon- fas fa-sort-numeric-down sidebar-content',
+                                    'title' => $translate('List indexed values by count'),
+                                ]) ?>
+                            </li>
+                            <li>
+                                <?= $hyperlink('', '#', [
+                                    'data-sidebar-content-url' => $solrCore->adminUrl('list-values') . '?fieldname=' . rawurlencode($fieldName) . '&sort=' . rawurlencode('count desc'),
+                                    'data-sidebar-selector' => '#sidebar',
+                                    'class' => 'o-icon- fas fa-sort-numeric-down-alt sidebar-content',
+                                    'title' => $translate('List indexed values by count (reverse)'),
+                                ]) ?>
+                            </li>
+                        </ul>
+                    </td>
+                    <td class="solr-maps">
+                        <table aria-label="<?= $escapeAttr($translate('Maps')) ?>" class="solr-maps-table solr-maps-table-body tablesaw" data-tablesaw-mode="stack">
+                            <thead>
+                                <tr>
+                                    <th><?= $translate('Source Omeka') ?></th>
+                                    <th><?= $translate('Pool / Filter') ?></th>
+                                    <th><?= $translate('Format') ?></th>
+                                    <?php // This is the default translated label. ?>
+                                    <th><?= $translate('Label') ?></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($fieldMaps as $map):
+                                    $mapSettings = $map->settings();
+                                    ?>
+                                    <tr>
+                                        <td>
+                                            <span><?= $map->source() ?></span>
+                                            <div></div>
+                                            <ul class="actions">
+                                                <li>
+                                                    <span class="field-generic"><?= $map->resourceName() ?></span>
+                                                </li>
+                                                <?php $mapOrigin = $map->setting('origin'); ?>
+                                                <?php if ($mapOrigin): ?>
+                                                <li>
+                                                    <span class="field-generic map-origin map-origin-<?= $escapeAttr($mapOrigin) ?>"
+                                                        title="<?= $escapeAttr($mapOrigin === 'manual'
+                                                            ? $translate('Created or edited by hand: never removed by the maps sync.')
+                                                            : ($mapOrigin === 'system'
+                                                                ? $translate('Required map, managed by the module.')
+                                                                : $translate('Created by the maps sync.'))) ?>"
+                                                    ><?= $escape($mapOrigin) ?></span>
+                                                </li>
+                                                <?php endif; ?>
+                                                <li>
+                                                    <?= $hyperlink('', $map->adminUrl('edit'), [
+                                                        'class' => 'o-icon-edit',
+                                                        'title' => $translate('Edit'),
+                                                    ]) ?>
+                                                </li>
+                                                <li>
+                                                    <a href="#"
+                                                    data-sidebar-content-url="<?= $escape($map->url('delete-confirm')) ?>"
+                                                    data-sidebar-selector="#sidebar"
+                                                    class="o-icon-delete sidebar-content"
+                                                    aria-label="<?= $escape($translate('Delete')) ?>"
+                                                    title="<?= $escape($translate('Delete')) ?>"></a>
+                                                </li>
+                                            </ul>
+                                        </td>
+                                        <td><?php
+                                            $filterValues = $map->pool('filter_values');
+                                            $filterUris = $map->pool('filter_uris');
+                                            $filterResources = $map->pool('filter_resources');
+                                            $filterValueResources = $map->pool('filter_value_resources');
+                                            $dataTypes = $map->pool('data_types');
+                                            $dataTypesExclude = $map->pool('data_types_exclude');
+                                            $filterLanguages = $map->pool('filter_languages');
+                                            $filterVisibility = $map->pool('filter_visibility');
+                                            ?>
+                                            <?php if ($filterValues): ?>
+                                            <div><?= $translate('Filtered by values') ?></div>
+                                            <?php endif; ?>
+                                            <?php if ($filterUris): ?>
+                                            <div><?= $translate('Filtered by uris') ?></div>
+                                            <?php endif; ?>
+                                            <?php if ($filterResources): ?>
+                                            <div><?= $translate('Filtered by resources') ?></div>
+                                            <?php endif; ?>
+                                            <?php if ($filterValueResources): ?>
+                                            <div><?= $translate('Filtered by value resources') ?></div>
+                                            <?php endif; ?>
+                                            <?php if ($dataTypes || $dataTypesExclude): ?>
+                                            <dl>
+                                                <?= $dataTypes ? '<dt>' . $translate('Data types') . '</dt><dd>' . implode('</dd><dd>', $dataTypes) . '</dd>' : '' ?>
+                                                <?= $dataTypesExclude ? '<dt>' . $translate('Excluded data types') . '</dt><dd>' . implode('</dd><dd>', $dataTypesExclude) . '</dd>' : '' ?>
+                                            </dl>
+                                            <?php endif; ?>
+                                            <?php if ($filterLanguages): ?>
+                                            <dl>
+                                                <dt><?= $translate('Only languages') ?></dt>
+                                                <dd><?= implode('</dd><dd>', $filterLanguages) ?></dd>
+                                            </dl>
+                                            <?php endif; ?>
+                                            <?php if ($filterVisibility === 'public'): ?>
+                                            <div><?= $translate('Filtered by visibility Public') ?></div>
+                                            <?php elseif ($filterVisibility === 'private'): ?>
+                                            <div><?= $translate('Filtered by visibility Private') ?></div>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <?= $formatter = $mapSettings['formatter'] ?? '' ?>
+                                            <?= $formatter === 'table' ? $mapSettings['table'] ?? '' : '' ?>
+                                        </td>
+                                        <td><?= !empty($mapSettings['label']) ? $translate($mapSettings['label']) : '' ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+<?php endif; ?>
+</div>
+
+
+
+<div id="sidebar" class="sidebar">
+    <?= $hyperlink('', '#', ['class' => 'sidebar-close o-icon-close', 'title' => $translate('Close')]) ?>
+    <div class="sidebar-content"></div>
+</div>
+
+<?= $partial('search-solr/admin/core/help-index-names-dialog') ?>
+

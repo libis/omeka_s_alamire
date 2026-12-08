@@ -6,9 +6,15 @@ use Laminas\Mvc\Exception\RuntimeException;
 use Laminas\View\Model\ViewModel;
 use Omeka\Api\Exception as ApiException;
 use Omeka\Api\Representation\SiteRepresentation;
+use Omeka\Site\Theme\Theme;
 
 class PageController extends \Omeka\Controller\Site\PageController
 {
+    public function __construct(?Theme $currentTheme)
+    {
+        $this->currentTheme = $currentTheme;
+    }
+
     public function showAction()
     {
         /**
@@ -34,13 +40,15 @@ class PageController extends \Omeka\Controller\Site\PageController
          * @var \Omeka\Mvc\Status $status
          */
         $siteSlug = $this->status()->getRouteMatch()->getParam('site-slug');
-        if (!$siteSlug && $site) {
+        $isSiteSlug = is_string($siteSlug) && strlen($siteSlug);
+        if ($site && !$isSiteSlug) {
             $site = null;
         }
 
         // @see \Omeka\Controller\Site\PageController::indexAction()
         $slug = $this->params('page-slug');
-        if ($slug) {
+        $isPageSlug = is_string($slug) && strlen($slug);
+        if ($isPageSlug) {
             if (!$site) {
                 $site = $this->defaultSite();
                 if (!$site) {
@@ -86,8 +94,10 @@ class PageController extends \Omeka\Controller\Site\PageController
             }
         }
 
-        if ($slug) {
-            $pageBodyClass = 'page site-page-' . preg_replace('([^a-zA-Z0-9\-])', '-', $slug);
+        if ($isPageSlug) {
+            $pageBodyClass = 'page '
+                . $page->layoutDataValue('class')
+                . ' site-page-' . preg_replace('([^a-zA-Z0-9\-])', '-', $slug);
         } else {
             $pageBodyClass = 'page site-page';
         }
@@ -101,6 +111,18 @@ class PageController extends \Omeka\Controller\Site\PageController
             'displayNavigation' => true,
         ]);
 
+        // Set the configured page template, if any.
+        if ($this->currentTheme) {
+            $templateName = $page->layoutDataValue('template_name');
+            if ($templateName) {
+                // Verify that the current theme provides this template.
+                $config = $this->currentTheme->getConfigSpec();
+                if (isset($config['page_templates'][$templateName])) {
+                    $view->setTemplate(sprintf('common/page-template/%s', $templateName));
+                }
+            }
+        }
+
         $contentView = clone $view;
         $contentView
             ->setTemplate('omeka/site/page/content')
@@ -113,13 +135,12 @@ class PageController extends \Omeka\Controller\Site\PageController
     protected function defaultSite(): ?SiteRepresentation
     {
         $defaultSiteId = (int) $this->settings()->get('default_site');
-        if ($defaultSiteId) {
-            try {
-                return $this->api()->read('sites', ['id' => $defaultSiteId])->getContent();
-            } catch (ApiException\NotFoundException $e) {
-                // Nothing.
-            }
+        try {
+            return $defaultSiteId
+                ? $this->api()->read('sites', ['id' => $defaultSiteId])->getContent()
+                : null;
+        } catch (ApiException\NotFoundException $e) {
+            return null;
         }
-        return null;
     }
 }

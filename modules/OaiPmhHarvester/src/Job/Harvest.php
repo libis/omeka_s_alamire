@@ -215,9 +215,9 @@ class Harvest extends AbstractJob
             $timeout = 350;
             $context = stream_context_create(['http' => ['timeout' => $timeout]]);
             $data = file_get_contents($url, false, $context);
-            $response = simplexml_load_string($data);
+            
 
-            if (!$response) {
+            if (!$data) {
                 $message = 'Server unavailable. Retrying.'; // @translate
                 $this->logger->warn(sprintf(
                     'Error: the harvester does not list records with url %1$s. Retrying %2$d/%3$d times in %4$d seconds', // @translate
@@ -257,6 +257,8 @@ class Harvest extends AbstractJob
                 break;
             }
 
+            $response = simplexml_load_string($data);        
+
             if (!$response->ListRecords) {
                 $this->hasErr = true;
                 $comment = 'Error.'; // @translate
@@ -266,7 +268,7 @@ class Harvest extends AbstractJob
                 ));
                 break;
             }
-
+            
             $records = $response->ListRecords;
 
             if (is_null($stats['records'])) {
@@ -313,19 +315,16 @@ class Harvest extends AbstractJob
                       $response_c = $this->api->create($args['resource_type'], $pre_record, [], []);
                       $response_c = null;
                       ++$stats['imported'];
-                    }catch(\Throwable $t){
-                      $this->logger->info($pre_record['alamire:identifier'][0]['@value']." error");
+                    } catch (\Throwable $t) {
+                        $this->logger->err($pre_record['alamire:identifier'][0]['@value'] . ' error: ' . $t->getMessage());
+                        throw $t;
                     }
                 }elseif($pre_record['alamire:identifier'][0]['@value']){
                     ++$stats['updated'];
                 }
             }
-            /*if ($toInsert) {
-                $this->createItems($toInsert);
-            }*/
+           
             gc_collect_cycles();
-            //$this->logger->info("mem: ".memory_get_usage());
-
             
             $resumptionToken = isset($response->ListRecords->resumptionToken) && $response->ListRecords->resumptionToken <> ''
                 ? $response->ListRecords->resumptionToken

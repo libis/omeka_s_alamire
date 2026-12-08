@@ -32,8 +32,10 @@ class SiteSettingsFieldset extends Fieldset
                 ],
                 'attributes' => [
                     'required' => false,
-                    'placeholder' => 'contact@example.org
-info@example2.org',
+                    'placeholder' => <<<'TXT'
+                        contact@example.org
+                        info@example2.org
+                        TXT,
                 ],
             ])
 
@@ -42,11 +44,11 @@ info@example2.org',
                 'type' => Element\Text::class,
                 'options' => [
                     'element_group' => 'guest',
-                    'label' => 'Login Text', // @translate
-                    'info' => 'The text to use for the "Login" link in the user bar', // @translate
+                    'label' => 'Log in Text', // @translate
+                    'info' => 'The text to use for the "Log in" link in the user bar', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-login-text',
+                    'id' => 'guest_login_text',
                 ],
             ])
 
@@ -59,7 +61,123 @@ info@example2.org',
                     'info' => 'The text to use for the "Register" link in the user bar', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-register-text',
+                    'id' => 'guest_register_text',
+                ],
+            ])
+
+            ->add([
+                'name' => 'guest_login_without_form',
+                'type' => Element\Checkbox::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Hide the login form (for sso)', // @translate
+                    'info' => 'This option allows to display only the links for the other modules, like Single Sign-On.', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_login_without_form',
+                ],
+            ])
+
+            ->add([
+                'name' => 'guest_login_with_register',
+                'type' => Element\Checkbox::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Display register form on login page', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_login_with_register',
+                ],
+            ])
+
+            ->add([
+                'name' => 'guest_login_html_before',
+                'type' => OmekaElement\CkeditorInline::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Html to display before the login form', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_login_html_before',
+                ],
+            ])
+            ->add([
+                'name' => 'guest_login_html_after',
+                'type' => OmekaElement\CkeditorInline::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Text to display after the login form', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_login_html_after',
+                ],
+            ])
+
+            ->add([
+                'name' => 'guest_forgot_password_html_before',
+                'type' => OmekaElement\CkeditorInline::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Html to display before the forgot-password form', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_forgot_password_html_before',
+                ],
+            ])
+            ->add([
+                'name' => 'guest_forgot_password_html_after',
+                'type' => OmekaElement\CkeditorInline::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Text to display after the forgot-password form', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_forgot_password_html_after',
+                ],
+            ])
+            ->add([
+                'name' => 'guest_forgot_password_use_link_in_dialog_login',
+                'type' => Element\Checkbox::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'In the dialog Log In, use a link for forgot-password', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_forgot_password_use_link_in_dialog_login',
+                ],
+            ])
+
+            ->add([
+                'name' => 'guest_register_html_before',
+                'type' => OmekaElement\CkeditorInline::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Html to display before the registration form', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_register_html_before',
+                ],
+            ])
+            ->add([
+                'name' => 'guest_register_html_after',
+                'type' => OmekaElement\CkeditorInline::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Text to display after the registration form', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_register_html_after',
+                ],
+            ])
+            ->add([
+                'name' => 'guest_register_use_link_in_dialog_login',
+                'type' => Element\Checkbox::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'In the dialog Log In, use a link for register', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_register_use_link_in_dialog_login',
                 ],
             ])
 
@@ -72,7 +190,7 @@ info@example2.org',
                     'info' => 'The text to use for the label on the user’s dashboard', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-dashboard-label',
+                    'id' => 'guest_dashboard_label',
                 ],
             ])
 
@@ -85,7 +203,7 @@ info@example2.org',
                     'info' => 'Add some text to the registration screen so people will know what they get for registering. As you enable and configure plugins that make use of the guest, please give them guidance about what they can and cannot do.', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-capabilities',
+                    'id' => 'guest_capabilities',
                 ],
             ])
 
@@ -99,10 +217,40 @@ info@example2.org',
                     'info' => 'Add a shorter version to use as a dropdown from the user bar. If empty, no dropdown will appear.', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-short-capabilities',
+                    'id' => 'guest_short_capabilities',
                 ],
             ])
             */
+
+            ->add([
+                'name' => 'guest_message_notify_registration_email_subject',
+                'type' => Element\Text::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Subject of the email sent to administrator to notify about a new user', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_message_notify_registration_email_subject',
+                    'placeholder' => '[{site_title}] A user is registering', // @translate
+                ],
+            ])
+            ->add([
+                'name' => 'guest_message_notify_registration_email',
+                'type' => OmekaElement\CkeditorInline::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Email sent to administrator to notify about a new user', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_message_notify_registration_email',
+                    'placeholder' => <<<'MAIL'
+                        Hi,
+                        A new user, {user_name}, is registering on <a href="{site_url}">{site_title}</a> ({main_title}).
+                        You may moderate this email: {user_email}.
+                        This is an automatic message.
+                        MAIL, // @translate
+                ],
+            ])
 
             ->add([
                 'name' => 'guest_message_confirm_email_subject',
@@ -116,7 +264,6 @@ info@example2.org',
                     'placeholder' => '[{site_title}] Confirm email', // @translate
                 ],
             ])
-
             ->add([
                 'name' => 'guest_message_confirm_email',
                 'type' => OmekaElement\CkeditorInline::class,
@@ -127,10 +274,12 @@ info@example2.org',
                 ],
                 'attributes' => [
                     'id' => 'guest_message_confirm_email',
-                    'placeholder' => 'Hi {user_name},
-You have registered for an account on {main_title} / {site_title} ({site_url}).
-Please confirm your registration by following this link: {token_url}.
-If you did not request to join {main_title} please disregard this email.', // @translate
+                    'placeholder' => <<<'MAIL'
+                        Hi {user_name},
+                        You have registered for an account on {main_title} / {site_title} ({site_url}).
+                        Please confirm your registration by following this link: {token_url}.
+                        If you did not request to join {main_title} please disregard this email.
+                        MAIL, // @translate
                 ],
             ])
 
@@ -146,7 +295,6 @@ If you did not request to join {main_title} please disregard this email.', // @t
                     'placeholder' => '[{site_title}] Account open', // @translate
                 ],
             ])
-
             ->add([
                 'name' => 'guest_message_confirm_registration_email',
                 'type' => OmekaElement\CkeditorInline::class,
@@ -157,9 +305,11 @@ If you did not request to join {main_title} please disregard this email.', // @t
                 ],
                 'attributes' => [
                     'id' => 'guest_message_confirm_registration_email',
-                    'placeholder' => 'Hi {user_name},
-We are happy to open your account on {main_title} / {site_title} ({site_url}).
-You can now login and discover the site.', // @translate
+                    'placeholder' => <<<'MAIL'
+                        Hi {user_name},
+                        We are happy to open your account on {main_title} / {site_title} ({site_url}).
+                        You can now log in and discover the site.
+                        MAIL, // @translate
                 ],
             ])
 
@@ -175,7 +325,6 @@ You can now login and discover the site.', // @translate
                     'placeholder' => '[{site_title}] Confirm email', // @translate
                 ],
             ])
-
             ->add([
                 'name' => 'guest_message_update_email',
                 'type' => OmekaElement\CkeditorInline::class,
@@ -186,10 +335,12 @@ You can now login and discover the site.', // @translate
                 ],
                 'attributes' => [
                     'id' => 'guest_message_update_email',
-                    'placeholder' => 'Hi {user_name},
-You have requested to update email on {main_title} / {site_title} ({site_url}).
-Please confirm your email by following this link: {token_url}.
-If you did not request to update your email on {main_title}, please disregard this email.', // @translate
+                    'placeholder' => <<<'MAIL'
+                        Hi {user_name},
+                        You have requested to update email on {main_title} / {site_title} ({site_url}).
+                        Please confirm your email by following this link: {token_url}.
+                        If you did not request to update your email on {main_title}, please disregard this email.
+                        MAIL, // @translate
                 ],
             ])
 
@@ -208,7 +359,6 @@ If you did not request to update your email on {main_title}, please disregard th
                     'rows' => 3,
                 ],
             ])
-
             ->add([
                 'name' => 'guest_message_confirm_register_site',
                 'type' => Element\Textarea::class,
@@ -223,7 +373,6 @@ If you did not request to update your email on {main_title}, please disregard th
                     'rows' => 3,
                 ],
             ])
-
             ->add([
                 'name' => 'guest_message_confirm_register_moderate_site',
                 'type' => Element\Textarea::class,
@@ -245,11 +394,12 @@ If you did not request to update your email on {main_title}, please disregard th
                 'options' => [
                     'element_group' => 'guest',
                     'label' => 'Text for terms and conditions', // @translate
-                    'info' => 'The text to display to accept condtions.', // @translate
+                    'info' => 'The text to display to accept conditions.', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-terms-text',
+                    'id' => 'guest_terms_text',
                     'rows' => 12,
+                    'placeholder' => 'I agree the {link}terms and conditions{/link}.', // @translate
                 ],
             ])
 
@@ -262,7 +412,7 @@ If you did not request to update your email on {main_title}, please disregard th
                     'info' => 'If the text is on a specific page, or for other usage.', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-terms-page',
+                    'id' => 'guest_terms_page',
                 ],
             ])
 
@@ -271,12 +421,24 @@ If you did not request to update your email on {main_title}, please disregard th
                 'type' => Element\Text::class,
                 'options' => [
                     'element_group' => 'guest',
-                    'label' => 'Redirect page after login', // @translate
-                    'info' => 'Set "home" for main home page (admin or public), "site" for the current site home, "me" for guest account, or any path starting with "/", including "/" itself for main home page.',
+                    'label' => 'Redirect page after logging in', // @translate
+                    'info' => 'Set "home" for home page (admin or public), "site" for the current site home, "top" for main public page, "me" for guest account, or any path starting with "/", including "/" itself for main home page.', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-redirect',
+                    'id' => 'guest_redirect',
                     'required' => false,
+                ],
+            ])
+
+            ->add([
+                'name' => 'guest_show_user_bar_for_guest',
+                'type' => Element\Checkbox::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Display user bar for guests (require Omeka option)', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_show_user_bar_for_guest',
                 ],
             ])
         ;

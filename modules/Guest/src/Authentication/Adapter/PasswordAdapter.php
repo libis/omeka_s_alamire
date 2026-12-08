@@ -1,4 +1,5 @@
 <?php declare(strict_types=1);
+
 namespace Guest\Authentication\Adapter;
 
 use Laminas\Authentication\Result;
@@ -11,7 +12,7 @@ use Omeka\Authentication\Adapter\PasswordAdapter as OmekaPasswordAdapter;
  */
 class PasswordAdapter extends OmekaPasswordAdapter
 {
-    protected $token_repository;
+    protected $guestTokenRepository;
 
     public function authenticate()
     {
@@ -21,12 +22,20 @@ class PasswordAdapter extends OmekaPasswordAdapter
             return new Result(
                 Result::FAILURE_IDENTITY_NOT_FOUND,
                 null,
-                ['User not found.'] // @translate
+                ['Email or password invalid'] // @translate
+            );
+        }
+
+        if (!$user->verifyPassword($this->credential)) {
+            return new Result(
+                Result::FAILURE_CREDENTIAL_INVALID,
+                null,
+                ['Email or password invalid'] // @translate
             );
         }
 
         if ($user->getRole() == \Guest\Permissions\Acl::ROLE_GUEST) {
-            $guest = $this->token_repository->findOneBy(['email' => $this->identity]);
+            $guest = $this->guestTokenRepository->findOneBy(['email' => $this->identity]);
             // There is no token if the guest is created directly (the role is
             // set to a user).
             if ($guest && !$guest->isConfirmed()) {
@@ -34,19 +43,12 @@ class PasswordAdapter extends OmekaPasswordAdapter
             }
         }
 
-        if (!$user->verifyPassword($this->credential)) {
-            return new Result(
-                Result::FAILURE_CREDENTIAL_INVALID,
-                null,
-                ['Invalid password.'] // @translate
-            );
-        }
-
         return new Result(Result::SUCCESS, $user);
     }
 
-    public function setTokenRepository($token_repository): void
+    public function setGuestTokenRepository($guestTokenRepository): self
     {
-        $this->token_repository = $token_repository;
+        $this->guestTokenRepository = $guestTokenRepository;
+        return $this;
     }
 }

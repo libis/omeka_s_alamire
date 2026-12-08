@@ -1,0 +1,52 @@
+<?php
+/**
+ * @var \Laminas\View\Renderer\PhpRenderer $this
+ * @var \Omeka\Api\Representation\SitePageBlockRepresentation $block
+ * @var string $params
+ * @var string $paramType "auto", "raw", "ini", "json_array", "key_value", "key_value_array".
+ * @var string|array $parameters Params according to type.
+ *
+ * Fill this partial as you want. The view is available, so any feature can be used.
+ * Warning: check security of any user input.
+ *
+ * To use this block: set a list of key-value separated by "=" in params.
+ */
+
+
+$plugins = $this->getHelperPluginManager();
+$partial = $plugins->get('partial');
+
+if (!is_array($parameters)) {
+    return;
+}
+
+$glossary = $parameters;
+
+// Create the glossary alphabet, the list of current letters and current definitions and prepare first letters.
+// The params may be "key_value_array" (list of term and definition) or
+// "key_value", the default with "auto" (definitions keyed by term).
+foreach ($glossary as $key => $termDefinition) {
+    if (is_array($termDefinition)) {
+        $term = (string) reset($termDefinition);
+        $definition = (string) ($termDefinition[1] ?? '');
+    } else {
+        $term = (string) $key;
+        $definition = (string) $termDefinition;
+    }
+    $term = strtr($term, ["\t" => '    ']);
+    if ($term === '') {
+        unset($glossary[$key]);
+        continue;
+    }
+    $definition = strtr($definition, ["\t" => '    ']);
+    $glossary[$key] = [
+        'term' => $term,
+        'definition' => $definition,
+    ];
+}
+$glossary = array_values($glossary);
+?>
+
+<?= $partial('common/glossary', [
+    'glossary' => $glossary,
+]) ?>

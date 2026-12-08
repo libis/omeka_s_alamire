@@ -16,7 +16,7 @@ $translate = $this->plugin('translate');
         $to = ($currentPage < $pageCount) ? $offset + $perPage : $totalCount;
         ?>
         <span class="row-count" style="color:#666;">(<?php echo sprintf($translate('%1$s–%2$s of %3$s'), $from, $to, $totalCount); ?>)</span>
-    
+        <?php echo "(".$from."-".$to." of ".$totalCount.")"; ?>
     </form>
 
     

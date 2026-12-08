@@ -11,6 +11,7 @@ namespace Solarium\Core\Query\Result;
 
 use Solarium\Core\Client\Response;
 use Solarium\Core\Query\AbstractQuery;
+use Solarium\Core\Query\Status4xxNoExceptionInterface;
 use Solarium\Exception\HttpException;
 use Solarium\Exception\RuntimeException;
 use Solarium\Exception\UnexpectedValueException;
@@ -21,7 +22,7 @@ use Solarium\Exception\UnexpectedValueException;
  * This base class provides access to the response and decoded data. If you need more functionality
  * like resultset parsing use one of the subclasses
  */
-class Result implements ResultInterface
+class Result implements ResultInterface, \JsonSerializable
 {
     /**
      * Response object.
@@ -59,8 +60,16 @@ class Result implements ResultInterface
         $this->query = $query;
         $this->response = $response;
 
-        // check status for error (range of 400 and 500)
-        if ($response->getStatusCode() >= 400) {
+        // by default, a status of 400 or above is considered an error
+        $errorStatus = 400;
+
+        // some query types expect 4xx statuses as a valid response
+        if ($query instanceof Status4xxNoExceptionInterface) {
+            $errorStatus = 500;
+        }
+
+        // check status for error
+        if ($response->getStatusCode() >= $errorStatus) {
             throw new HttpException($response->getStatusMessage(), $response->getStatusCode(), $response->getBody());
         }
     }
@@ -102,20 +111,35 @@ class Result implements ResultInterface
         if (null === $this->data) {
             switch ($this->query->getResponseWriter()) {
                 case AbstractQuery::WT_PHPS:
-                    $this->data = unserialize($this->response->getBody(), [false]);
+                    $this->data = unserialize($this->response->getBody(), ['allowed_classes' => false]);
+
+                    if (false === $this->data) {
+                        throw new UnexpectedValueException('Solr PHPS response could not be unserialized');
+                    }
+
                     break;
                 case AbstractQuery::WT_JSON:
                     $this->data = json_decode($this->response->getBody(), true);
+
+                    if (null === $this->data) {
+                        throw new UnexpectedValueException('Solr JSON response could not be decoded');
+                    }
+
                     break;
                 default:
                     throw new RuntimeException(sprintf('Responseparser cannot handle %s', $this->query->getResponseWriter()));
             }
-
-            if (null === $this->data) {
-                throw new UnexpectedValueException('Solr JSON response could not be decoded');
-            }
         }
 
         return $this->data;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    #[\ReturnTypeWillChange]
+    public function jsonSerialize()
+    {
+        return $this->getData();
     }
 }

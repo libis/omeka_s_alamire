@@ -1,0 +1,56 @@
+<?php
+/**
+ * @var \Laminas\View\Renderer\PhpRenderer $this
+ * @var \Omeka\Api\Representation\SitePageBlockRepresentation $block
+ */
+
+/**
+ * To use this template: set a list of term and definition separated by an empty line,
+ * so it is possible for a definition to have multiple lines.
+ *
+ * ```
+ * term
+ * definition...
+ * same definition continued…
+ *
+ * term 2
+ * definition 2…
+ * ```
+ */
+
+$plugins = $this->getHelperPluginManager();
+$partial = $plugins->get('partial');
+
+// Fix html purification.
+$html = $block->dataValue('html', '');
+$html = strtr($html, [
+    '<p><br />' => '<p>&nbsp;</p><p><br />',
+    '<p><br/>' => '<p>&nbsp;</p><p><br />',
+]);
+$glossary = array_map('trim', explode('<p>&nbsp;</p>', $html));
+
+// Create the glossary alphabet, the list of current letters and current definitions and prepare first letters.
+foreach ($glossary as $key => $termDefinition) {
+    $pos = mb_strpos($termDefinition, '</p>');
+    if (!$pos) {
+        unset($glossary[$key]);
+        continue;
+    }
+    $term = trim(mb_substr($termDefinition, 0, $pos + 4));
+    if (strip_tags($term) === '') {
+        unset($glossary[$key]);
+        continue;
+    }
+    $definition = trim(mb_substr($termDefinition, $pos + 5));
+    $glossary[$key] = [
+        'term' => $term,
+        'definition' => $definition,
+    ];
+}
+$glossary = array_values($glossary);
+?>
+
+<?= $partial('common/glossary', [
+    'glossary' => $glossary,
+    'isHtml' => true,
+]) ?>

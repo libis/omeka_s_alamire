@@ -362,7 +362,7 @@ abstract class AbstractModule extends \Omeka\Module\AbstractModule
                 $translator->translate('The module removed tables "%s" from a previous broken install.'), // @translate
                 implode('", "', $dropTables)
             );
-            $messenger = $services->get('ControllerPluginManager')->get('messenger');
+            $messenger = new \Omeka\Mvc\Controller\Plugin\Messenger();
             $messenger->addWarning($message);
         }
 
@@ -866,7 +866,7 @@ abstract class AbstractModule extends \Omeka\Module\AbstractModule
             $translator->translate('The module "%s" was automatically deactivated because the dependencies are unavailable.'), // @translate
             $module
         );
-        $messenger = $services->get('ControllerPluginManager')->get('messenger');
+        $messenger = new \Omeka\Mvc\Controller\Plugin\Messenger();
         $messenger->addWarning($message);
 
         $logger = $services->get('Omeka\Logger');

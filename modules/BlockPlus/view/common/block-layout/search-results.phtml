@@ -1,34 +1,61 @@
 <?php
 /**
  * @var \Laminas\View\Renderer\PhpRenderer $this
- * @var string $resourceType
+ * @var \Omeka\Api\Representation\SiteRepresentation $site
+ * @var \Omeka\Api\Representation\SitePageBlockRepresentation $block
  * @var \Omeka\Api\Representation\AbstractResourceEntityRepresentation[] $resources
- * @var string $heading
+ * @var string $resourceType
  * @var array $query
+ * @var bool $pagination
  * @var array $sortHeadings
- * @var array|false $pagination
+ * @var array $components
+ * @var array $properties
+ * @var string $linkText
+ * @var string|null $formAction
  */
 
 $plugins = $this->getHelperPluginManager();
+$url = $plugins->get('url');
+$escape = $plugins->get('escapeHtml');
 $translate = $plugins->get('translate');
+$hyperlink = $plugins->get('hyperlink');
 $thumbnail = $plugins->get('thumbnail');
 $siteSetting = $plugins->get('siteSetting');
 $escapeAttr = $plugins->get('escapeHtmlAttr');
 
-// Total is available through $this->pagination()->getPaginator().
+$showSearchForm = in_array('search-form', $components);
+$showThumbnail = in_array('thumbnail', $components);
+$showHeading = in_array('resource-heading', $components);
+$showBody = in_array('resource-body', $components);
+$showThumbnailOrHeading = $showThumbnail || $showHeading;
+$showProperties = !empty($properties);
+
+$headingTerm = $siteSetting('browse_heading_property_term');
+$bodyTerm = $siteSetting('browse_body_property_term');
+
+$filterLocale = (bool) $siteSetting('filter_locale_values');
+$showLocale = (bool) $siteSetting('show_locale_label');
+$lang = $filterLocale ? $this->lang() : null;
+$langValue = $filterLocale ? [$lang, ''] : null;
+
+$untitled = $translate('[Untitled]');
+$siteSlug = $site->slug();
+
+// $totalCount = $this->pagination()->getPaginator()->getTotalCount();
 ?>
 
 <?php // This block uses two div by default to comply with common themes. ?>
-<div class="block search-form-block">
-    <?php if (!empty($heading)): ?>
-    <h2><?= $heading ?></h2>
-    <?php endif; ?>
 
-    <form id="search-form">
-        <input type="text" name="search" value="<?= $escapeAttr($query['search']) ?>" placeholder="<?= $translate('Search') ?>">
-        <button type="submit"><?= $translate('Search') ?></button>
+<div id="block-<?= $block->id() ?>" class="block block-searchResults">
+
+<?php if ($showSearchForm): ?>
+<div class="block search-form-block">
+    <form id="search-form"<?= $formAction ? ' action="' . $escapeAttr($formAction) . '"' : '' ?>>
+        <input type="text" name="search" value="<?= $escapeAttr($query['search'] ?? '') ?>" placeholder="<?= $escapeAttr($translate('Search')) ?>">
+        <button type="submit" class="button"><?= $translate('Search') ?></button>
     </form>
 </div>
+<?php endif; ?>
 
 <div class="search-results-block">
     <?php if (!empty($sortHeadings)): ?>
@@ -39,29 +66,73 @@ $escapeAttr = $plugins->get('escapeHtmlAttr');
 
     <ul class="resource-list preview">
     <?php
-    $headingTerm = $siteSetting('browse_heading_property_term', 'dcterms:title');
-    $bodyTerm = $siteSetting('browse_body_property_term', 'dcterms:description');
-    $untitled = $translate('[Untitled]');
+    $heading = '';
+    $body = '';
     foreach ($resources as $resource):
-        $heading = $headingTerm ? $resource->value($headingTerm, ['lang' => $langValue]) : null;
-        $heading = $heading ? $heading->asHtml() : $escape($resource->displayTitle($translate('[Untitled]'), $lang));
-        $body = $bodyTerm ? $resource->value($bodyTerm, ['lang' => $langValue]) : null;
-        $body = $body ? $body->asHtml() : $escape($resource->displayDescription(null, $lang));
-    ?>
-        <li class="<?= $resourceType ?> resource">
+        if ($showThumbnailOrHeading) {
+            $heading = $headingTerm ? $resource->value($headingTerm, ['default' => $untitled, 'lang' => $langValue]) : null;
+            $heading = $heading ? $heading->asHtml() : $escape($resource->displayTitle($untitled, $lang));
+        }
+        if ($showBody && !$showProperties) {
+            $body = $bodyTerm ? $resource->value($bodyTerm, ['lang' => $langValue]) : null;
+            $body = $body ? $body->asHtml() : $escape($resource->displayDescription(null, $lang));
+        }
+        ?>
+        <li class="resource <?= $escapeAttr($resourceType) ?>" data-id="<?= $escapeAttr($resource->id()) ?>">
+            <?php if ($showThumbnail): ?>
             <?= $resource->linkRaw($thumbnail($resource, 'medium', ['title' => $heading])) ?>
-            <h4><?= $resource->link($heading) ?></h4>
-            <?php if ($body): ?>
+            <?php endif; ?>
+            <?php if ($showHeading && $heading): ?>
+            <h4><span class="resource-name"><?= $resource->linkRaw($heading, null, ['class' => 'resource-link']) ?></span></h4>
+            <?php endif; ?>
+            <?php if ($showBody && $body): ?>
             <div class="description"><?= $body ?></div>
+            <?php endif; ?>
+            <?php if ($showProperties): ?>
+            <dl class="properties">
+                <?php foreach ($properties as $property):
+                    $values = $resource->value($property, ['all' => true, 'lang' => $langValue]);
+                    if ($values): ?>
+                <div class="property">
+                    <dt><?= $escape($translate($this->easyMeta()->propertyLabel($property))) ?></dt>
+                    <?php foreach ($values as $value):
+                        $valueType = $value->type();
+                        $valueLang = $value->lang();
+                        $class = ['value'];
+                        if ('resource' === $valueType || strpos($valueType, 'resource') !== false) {
+                            $class[] = 'resource';
+                            $class[] = $escape($value->valueResource()->resourceName());
+                        } elseif ('uri' === $valueType) {
+                            $class[] = 'uri';
+                        }
+                    ?>
+                    <dd class="<?= implode(' ', $class) ?>"<?= $valueLang ? ' lang="' . $escapeAttr($valueLang) . '"' : '' ?>>
+                        <?php if ($showLocale && $valueLang): ?>
+                        <span class="language"><?= $escape($valueLang) ?></span>
+                        <?php endif; ?>
+                        <span class="value-content"><?= $value->asHtml() ?></span>
+                        <?php if (!$value->isPublic()): ?>
+                        <span class="o-icon-private" role="img" title="<?= $escapeAttr($translate('Private')) ?>" aria-label="<?= $escapeAttr($translate('Private')) ?>"></span>
+                        <?php endif; ?>
+                    </dd>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
+                <?php endforeach; ?>
+            </dl>
             <?php endif; ?>
         </li>
     <?php endforeach; ?>
     </ul>
 
-    <?php
-    if (!empty($pagination)):
-        echo $this->pagination();
-    endif;
-    ?>
+    <?php if (!empty($pagination)): ?>
+        <?= $this->pagination() ?>
+    <?php endif; ?>
+
+    <?php if ($linkText): ?>
+        <?= $hyperlink($linkText, $url('site/resource', ['controller' => $resourceType, 'action' => 'browse', 'site-slug' => $siteSlug], ['query' => $query], true)) ?>
+    <?php endif; ?>
+
+</div>
 
 </div>

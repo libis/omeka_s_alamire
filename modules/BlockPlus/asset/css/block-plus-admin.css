@@ -1,22 +1,126 @@
-/* Footnotes (against core styles) */
-section header {
-    background-color: inherit;
-    width: auto;
-    min-height: initial;
-    text-align: initial;
-    padding: initial;
-    color: initial;
-}
+@media all {
+    [hidden],
+    .hidden {
+        display: none;
+    }
 
-.block textarea.full.wysiwyg {
-    width: 100%;
-    min-width: 100%;
-    max-width: 100%;
-}
-.block textarea.full.wysiwyg,
-.block textarea.full.wysiwyg + [contenteditable=true] {
-    height: 288px;
-    max-height: initial;
+    /* Allows to display chosen-select in the bottom of a block. */
+    .block.value .collapse + .collapsible {
+        display: block;
+        clear: both;
+        overflow: inherit;
+    }
+
+    /* Page metadata with details/summary */
+    #site-page-metadata-details {
+        & summary::after {
+            margin-left: 12px;
+            content: "";
+        }
+        &[open] summary::after {
+            content: "";
+        }
+    }
+
+    /* Page model */
+    #button-page-model.button {
+        background: none;
+        border: none;
+        box-shadow: none;
+        margin: 0 6px 12px 0;
+        padding: 6px;
+    }
+    #button-page-model::after {
+        content: "";
+        margin-left: 0;
+    }
+    #button-page-model.collapse .o-icon-settings::before {
+        color: red;
+    }
+    .fields-page-model {
+        text-align: initial;
+        color: #676767;
+    }
+
+    /* Block group plus */
+    span.add-block-plus {
+        padding-right: 3px;
+    }
+    button.add-block-group-plus::after {
+        display: inline-block;
+        width: 14px;
+    }
+    #block-group-layouts {
+        width: 100%;
+        list-style: none;
+        margin-bottom: 6px;
+        padding-left: 0;
+        & button {
+            font-size: 16px;
+            line-height: 24px;
+            margin: 0 0 12px 0;
+            padding: 6px 10px;
+        }
+        & .spinner {
+            position: absolute;
+            right: 40px;
+            margin-top: 6px;
+            margin-right: 6px;
+            opacity: 0;
+            &.processing {
+                opacity: 0.5;
+            }
+        }
+    }
+
+    /* Footnotes (against core styles) */
+    section.footnotes {
+        & header {
+            background-color: inherit;
+            width: auto;
+            min-height: initial;
+            text-align: initial;
+            padding: initial;
+            color: initial;
+            & h2 {
+                font-size: 16px;
+            }
+        }
+    }
+
+    .block {
+        & textarea.full.wysiwyg {
+            width: 100%;
+            min-width: 100%;
+            max-width: 100%;
+            &,
+            & + [contenteditable=true] {
+                height: 288px;
+                max-height: initial;
+            }
+        }
+
+        &[data-block-layout="browsePreview"] textarea.full.wysiwyg,
+        &[data-block-layout="browsePreview"] textarea.full.wysiwyg + [contenteditable=true] {
+            height: inherit;
+            max-height: inherit;
+        }
+    }
+
+    .asset-form-element {
+        & .selected-asset-page-metadata {
+            display: flex;
+            align-items: center;
+            max-width: 100%;
+            min-width: 0;
+            margin-top: 12px;
+            & img {
+                max-height: 48px;
+                max-width: 48px;
+                margin-right: 12px;
+            }
+        }
+    }
 }
 
 @media screen and (max-width:640px) {
@@ -31,5 +135,35 @@ section header {
         right: 0;
         z-index: initial;
         min-height: 0;
+    }
+}
+
+#asset-options {
+    & .asset-resource-status {
+        margin-bottom: 12px;
+    }
+
+    & .asset-resource-link {
+        & button + button {
+            margin-left: 6px;
+        }
+
+        & .asset-option-selection {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            & .asset-selected-resource:empty {
+                display: none;
+            }
+
+            & .o-icon-external {
+                margin-left: auto;
+            }
+
+            & .o-icon-external[hidden] {
+                display: none;
+            }
+        }
     }
 }

@@ -1,7 +1,7 @@
 <?php
 /*
  * Copyright BibLibre, 2017
- * Copyright Daniel Berthereau, 2017-2023
+ * Copyright Daniel Berthereau, 2017-2026
  *
  * This software is governed by the CeCILL license under French law and abiding
  * by the rules of distribution of free software.  You can use, modify and/ or
@@ -29,22 +29,25 @@
 
 /**
  * @var \Laminas\View\Renderer\PhpRenderer $this
- * @var \SearchSolr\Api\Representation\SolrCoreRepresentation $solrCore
+ * @var \SearchSolr\Stdlib\SolrCore $solrCore
+ * @var string $resourceName
  * @var \SearchSolr\Form\Admin\SolrMapForm $form
+ * @var array $schema
+ * @var array $sourceLabels
  */
 
-$translate = $this->plugin('translate');
-$this->htmlElement('body')->appendAttribute('class', 'solr-map create');
+$plugins = $this->getHelperPluginManager();
+$url = $plugins->get('url');
+$assetUrl = $plugins->get('assetUrl');
+$translate = $plugins->get('translate');
+$hyperlink = $plugins->get('hyperlink');
+
+$this->headLink()
+    ->appendStylesheet($assetUrl('css/search-solr-admin.css', 'SearchSolr'));
+
+$this->htmlElement('body')->appendAttribute('class', 'solr-cores solr-map create add');
 ?>
 
-<?= $this->pageTitle($translate('Add Solr map')) ?>
-<nav class="breadcrumbs">
-    <?php
-    echo $this->hyperlink($translate('Search'), $this->url('admin/search'));
-    echo $this->hyperlink($translate('Solr cores'), $this->url('admin/search/solr'));
-    echo $this->hyperlink(sprintf($translate('Resources list for core "%s"'), $solrCore->name()), $this->url('admin/search/solr/core-id-map', ['coreId' => $solrCore->id()], true));
-    echo $this->hyperlink(sprintf($translate('Maps for "%s"'), $form->getOption('resource_name')), $this->url('admin/search/solr/core-id-map-resource', ['coreId' => $solrCore->id(), 'resourceName' => $form->getOption('resource_name'), 'action' => 'browseResource'], true));
-    ?>
-    <span><?= $translate('Add') ?></span>
-</nav>
+<?= $this->pageTitle($translate('Add map'), 1, $translate('Solr core')) ?>
+
 <?= $this->partial('search-solr/admin/map/form') ?>

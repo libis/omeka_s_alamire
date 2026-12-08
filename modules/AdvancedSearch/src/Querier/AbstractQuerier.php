@@ -2,7 +2,7 @@
 
 /*
  * Copyright BibLibre, 2016
- * Copyright Daniel Berthereau, 2017-2021
+ * Copyright Daniel Berthereau, 2017-2026
  *
  * This software is governed by the CeCILL license under French law and abiding
  * by the rules of distribution of free software.  You can use, modify and/ or
@@ -41,41 +41,60 @@ abstract class AbstractQuerier implements QuerierInterface
     use LoggerAwareTrait;
 
     /**
-     * @var ServiceLocatorInterface
+     * @var \Common\Stdlib\EasyMeta
+     */
+    protected $easyMeta;
+
+    /**
+     * @var \Laminas\ServiceManager\ServiceLocatorInterface
      */
     protected $services;
 
     /**
-     * @var SearchEngineRepresentation $engine
+     * @var \AdvancedSearch\Api\Representation\SearchEngineRepresentation
      */
-    protected $engine;
+    protected $searchEngine;
 
     /**
-     * @var Query
+     * @var \AdvancedSearch\Query
      */
     protected $query;
 
-    public function setServiceLocator(ServiceLocatorInterface $services): QuerierInterface
+    public function setServiceLocator(ServiceLocatorInterface $services): self
     {
         $this->services = $services;
+        $this->easyMeta = $services->get('Common\EasyMeta');
         return $this;
     }
 
-    public function setSearchEngine(SearchEngineRepresentation $engine): QuerierInterface
+    public function setSearchEngine(SearchEngineRepresentation $searchEngine): self
     {
-        $this->engine = $engine;
+        $this->searchEngine = $searchEngine;
         return $this;
     }
 
-    public function setQuery(Query $query): QuerierInterface
+    public function setQuery(Query $query): self
     {
+        $query->setQuerier($this);
         $this->query = $query;
+        // The engine visibility caps the searchable scope, as a protection
+        // against private metadata leak: a "public" engine never exposes
+        // private resources, even to an admin, whatever the acl-based query
+        // visibility set by the form adapter. The "private" cap is applied by
+        // each querier, since there is no public/private flag for it here.
+        if ($this->searchEngine && $this->searchEngine->setting('visibility') === 'public') {
+            $query->setIsPublic(true);
+        }
         return $this;
     }
 
     abstract public function query(): Response;
 
     abstract public function querySuggestions(): Response;
+
+    abstract public function queryValues(string $field, ?string $prefix = null, int $limit = 0): array;
+
+    abstract public function queryAllResourceIds(?string $resourceType = null, bool $byResourceType = false): array;
 
     abstract public function getPreparedQuery();
 }

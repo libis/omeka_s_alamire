@@ -5,7 +5,6 @@ namespace SearchSolr;
 return [
     'api_adapters' => [
         'invokables' => [
-            'solr_cores' => Api\Adapter\SolrCoreAdapter::class,
             'solr_maps' => Api\Adapter\SolrMapAdapter::class,
         ],
     ],
@@ -24,25 +23,19 @@ return [
     ],
     'form_elements' => [
         'invokables' => [
-            Form\Admin\SolrConfigFieldset::class => Form\Admin\SolrConfigFieldset::class,
+            Form\ConfigForm::class => Form\ConfigForm::class,
             Form\Admin\SolrCoreMappingImportForm::class => Form\Admin\SolrCoreMappingImportForm::class,
+            Form\Admin\SolrCoreSyncForm::class => Form\Admin\SolrCoreSyncForm::class,
             Form\Admin\SourceFieldset::class => Form\Admin\SourceFieldset::class,
         ],
         'factories' => [
             Form\Admin\SolrCoreForm::class => Service\Form\SolrCoreFormFactory::class,
             Form\Admin\SolrMapForm::class => Service\Form\SolrMapFormFactory::class,
-            Form\Element\DataTypeSelect::class => Service\Form\Element\DataTypeSelectFactory::class,
-        ],
-        'aliases' => [
-            // Use aliases to keep core keys.
-            'Omeka\Form\Element\DataTypeSelect' => Form\Element\DataTypeSelect::class,
         ],
     ],
     'controllers' => [
-        'invokables' => [
-            Controller\Admin\CoreController::class => Controller\Admin\CoreController::class,
-        ],
         'factories' => [
+            Controller\Admin\CoreController::class => Service\Controller\CoreControllerFactory::class,
             Controller\Admin\MapController::class => Service\Controller\MapControllerFactory::class,
         ],
     ],
@@ -50,45 +43,45 @@ return [
         'factories' => [
             'SearchSolr\ValueExtractorManager' => Service\ValueExtractorManagerFactory::class,
             'SearchSolr\ValueFormatterManager' => Service\ValueFormatterManagerFactory::class,
-            'SearchSolr\Schema' => Service\SchemaFactory::class,
+            'SearchSolr\Schema\Schema' => Service\SchemaFactory::class,
+            'SearchSolr\Solarium\Client' => Service\SolariumClientFactory::class,
         ],
     ],
     'navigation' => [
+        // Use the "Solr" page of the existing "Search manager" of the module AdvancedSearch.
+        // The first level of navigation is copied to avoids an error when Advanced Search
+        // is automatically disabled for upgrading. This errors occurs one time only anyway.
         'AdminModule' => [
-            'search' => [
-                // Copy of the first level of navigation from the config of the module Search.
-                // It avoids an error when Advanced Search is automatically disabled for upgrading. This errors occurs one time only anyway.
+            'advanced-search' => [
                 'label' => 'Search manager', // @translate
-                'route' => 'admin/search',
+                'route' => 'admin/search-manager',
                 'resource' => \AdvancedSearch\Controller\Admin\IndexController::class,
                 'privilege' => 'browse',
                 'class' => 'o-icon-search',
                 'pages' => [
                     [
-                        'label' => 'Solr', // @translate
-                        'route' => 'admin/search/solr',
+                        // The cores are managed in the table of the search
+                        // engines: no visible entry, but the hierarchy keeps
+                        // the menu active on the solr pages.
+                        'route' => 'admin/search-manager/solr',
                         'resource' => Controller\Admin\CoreController::class,
                         'privilege' => 'browse',
-                        // 'class' => 'o-icon-search',
+                        'visible' => false,
                         'pages' => [
                             [
-                                'route' => 'admin/search/solr/core',
+                                'route' => 'admin/search-manager/solr/core',
                                 'visible' => false,
                             ],
                             [
-                                'route' => 'admin/search/solr/core-id',
+                                'route' => 'admin/search-manager/solr/core-id',
                                 'visible' => false,
                             ],
                             [
-                                'route' => 'admin/search/solr/core-id-map',
+                                'route' => 'admin/search-manager/solr/core-id-map-resource',
                                 'visible' => false,
                             ],
                             [
-                                'route' => 'admin/search/solr/core-id-map-resource',
-                                'visible' => false,
-                            ],
-                            [
-                                'route' => 'admin/search/solr/core-id-map-resource-id',
+                                'route' => 'admin/search-manager/solr/core-id-map-resource-id',
                                 'visible' => false,
                             ],
                         ],
@@ -101,8 +94,10 @@ return [
         'routes' => [
             'admin' => [
                 'child_routes' => [
-                    'search' => [
-                        // Kept to simplify upgrade.
+                    // The solr specific routes are merged under routes of module AdvancedSearch.
+                    // The first level of routing is copied to avoids an error when Advanced Search
+                    // is automatically disabled for upgrading. This errors occurs one time only anyway.
+                    'search-manager' => [
                         'type' => \Laminas\Router\Http\Literal::class,
                         'options' => [
                             'route' => '/search-manager',
@@ -115,7 +110,7 @@ return [
                         'may_terminate' => true,
                         'child_routes' => [
                             'solr' => [
-                                'type' => \Laminas\Router\Http\Segment::class,
+                                'type' => \Laminas\Router\Http\Literal::class,
                                 'options' => [
                                     'route' => '/solr',
                                     'defaults' => [
@@ -130,6 +125,9 @@ return [
                                         'type' => \Laminas\Router\Http\Segment::class,
                                         'options' => [
                                             'route' => '/core[/:action]',
+                                            'constraints' => [
+                                                'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
+                                            ],
                                             'defaults' => [
                                                 'action' => 'browse',
                                             ],
@@ -141,31 +139,20 @@ return [
                                             'route' => '/core/:id[/:action]',
                                             'constraints' => [
                                                 'id' => '\d+',
+                                                'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
                                             ],
                                             'defaults' => [
                                                 'action' => 'show',
                                             ],
                                         ],
                                     ],
-                                    'core-id-map' => [
-                                        'type' => \Laminas\Router\Http\Segment::class,
-                                        'options' => [
-                                            'route' => '/core/:coreId/map',
-                                            'constraints' => [
-                                                'coreId' => '\d+',
-                                            ],
-                                            'defaults' => [
-                                                'controller' => Controller\Admin\MapController::class,
-                                                'action' => 'browse',
-                                            ],
-                                        ],
-                                    ],
                                     'core-id-map-resource' => [
                                         'type' => \Laminas\Router\Http\Segment::class,
                                         'options' => [
-                                            'route' => '/core/:coreId/map/:resourceName[/:action]',
+                                            'route' => '/core/:core-id/map/:resource-name[/:action]',
                                             'constraints' => [
-                                                'coreId' => '\d+',
+                                                'core-id' => '\d+',
+                                                'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
                                             ],
                                             'defaults' => [
                                                 'controller' => Controller\Admin\MapController::class,
@@ -176,10 +163,12 @@ return [
                                     'core-id-map-resource-id' => [
                                         'type' => \Laminas\Router\Http\Segment::class,
                                         'options' => [
-                                            'route' => '/core/:coreId/map/:resourceName/:id[/:action]',
+                                            'route' => '/core/:core-id/map/:resource-name/:id[/:action]',
                                             'constraints' => [
-                                                'coreId' => '\d+',
+                                                'core-id' => '\d+',
                                                 'id' => '\d+',
+                                                'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
+                                                'resource-name' => '[a-zA-Z][a-zA-Z0-9_-]*',
                                             ],
                                             'defaults' => [
                                                 'controller' => Controller\Admin\MapController::class,
@@ -198,7 +187,7 @@ return [
     'translator' => [
         'translation_file_patterns' => [
             [
-                'type' => 'gettext',
+                'type' => \Laminas\I18n\Translator\Loader\Gettext::class,
                 'base_dir' => dirname(__DIR__) . '/language',
                 'pattern' => '%s.mo',
                 'text_domain' => null,
@@ -212,18 +201,38 @@ return [
         'Choose a field…', // @translate
         'Dynamic field', // @translate
     ],
-    'search_adapters' => [
+    'advanced_search_engine_adapters' => [
         'factories' => [
-            'solarium' => Service\Adapter\SolariumAdapterFactory::class,
+            'solarium' => Service\EngineAdapter\SolariumFactory::class,
         ],
     ],
     'searchsolr' => [
         'config' => [
+            // Valid values:
+            // - auto (use curl when available, else http)
+            // - curl (requires extension php curl)
+            // - http (no dependencies)
+            'searchsolr_solarium_adapter' => 'auto',
+            // Timeout for curl (Integer seconds). 5 is the default in Solarium.
+            /** @see \Solarium\Core\Client\Adapter\TimeoutAwareInterface::DEFAULT_TIMEOUT */
+            'searchsolr_solarium_timeout' => 5,
+            // Allow to share a server between multiple tools (drupal).
             'searchsolr_server_id' => null,
-        ],
-        // A mapping table of codes.
-        // To be copied and completed in main Omeka config/local.config.php for the value formatter "Table".
-        'table' => [
+            // At sync, a property whose average value length exceeds this gets
+            // only a full text index (_txt), without exact-value index
+            // (_ss/_s), useless for facets and filters on long texts.
+            'searchsolr_text_only_average_length' => 100,
+            // Minimum ratio of numeric values for a property to get a
+            // numeric index (_i/_is or _d/_ds) instead of a string one, with
+            // the source "datatypes" of the sync. The few values that are not
+            // numbers are dropped by the formatter.
+            'searchsolr_numeric_ratio' => 0.95,
+            // Byte limit of a value in an exact-value string field: beyond it,
+            // the sync excludes the property and the indexer skips the single
+            // value with a log (the document and its _txt fields are kept).
+            // Solr rejects the whole document beyond 32766 bytes (docValues),
+            // but an exact value has no use far below that limit.
+            'searchsolr_string_value_max_bytes' => 1000,
         ],
     ],
     'searchsolr_value_extractors' => [
@@ -237,18 +246,14 @@ return [
     ],
     'searchsolr_value_formatters' => [
         'invokables' => [
+            'text' => ValueFormatter\Text::class,
+            'boolean' => ValueFormatter\Boolean::class,
+            'integer' => ValueFormatter\Integer::class,
+            'decimal' => ValueFormatter\Decimal::class,
             'date' => ValueFormatter\Date::class,
-            'date_range' => ValueFormatter\DateRange::class,
-            'plain_text' => ValueFormatter\PlainText::class,
-            'html_escaped_text' => ValueFormatter\HtmlEscapedText::class,
-            'raw_text' => ValueFormatter\RawText::class,
+            'place' => ValueFormatter\Place::class,
             'point' => ValueFormatter\Point::class,
-            'standard' => ValueFormatter\Standard::class,
-            'standard_with_uri' => ValueFormatter\StandardWithUri::class,
-            'standard_without_uri' => ValueFormatter\StandardWithoutUri::class,
-            'table' => ValueFormatter\Table::class,
-            'uri' => ValueFormatter\Uri::class,
-            'year' => ValueFormatter\Year::class,
+            'thesaurus' => ValueFormatter\Thesaurus::class,
         ],
     ],
 ];

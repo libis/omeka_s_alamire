@@ -1,16 +1,9 @@
-# Translation for the Simple Pages plugin for Omeka.
-# Copyright (C) 2011 Roy Rosenzweig Center for History and New Media
-# This file is distributed under the same license as the Omeka package.
-#
-# Translators:
-# rcheno <remi.cheno@ideo-cairo.org>, 2014
-# Thierry Pasquier <thierry.pasquier@emf.ccsti.eu>, 2013-2014
 msgid ""
 msgstr ""
 "Project-Id-Version: Omeka\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2022-03-21 00:00+0000\n"
-"PO-Revision-Date: 2022-03-21 00:00+0000\n"
+"POT-Creation-Date: 2026-11-09 00:00+0000\n"
+"PO-Revision-Date: \n"
 "Last-Translator: Daniel Berthereau <Daniel.fr@Berthereau.net>\n"
 "Language-Team: French (http://www.transifex.com/projects/p/omeka/language/"
 "fr/)\n"
@@ -19,99 +12,349 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
-"X-Generator: Poedit 3.0.1\n"
+"X-Generator: Poedit 3.6\n"
 
-#: Module.php:837
-msgid ""
-"This module cannot be used at the same time as module GuestUser for versions "
-"lower than 3.3.5. So it should be upgraded first, or disabled (directly or "
-"in table \"module\" of the database). When ready, the users and settings "
-"will be upgraded for all versions."
+#: data/scripts/upgrade.php:35 Module.php:148
+#, php-format
+msgid "The module %1$s should be upgraded to version %2$s or later."
+msgstr "Le module %1$s doit être mis à niveau à la version %2$s ou supérieure."
+
+#: data/scripts/upgrade.php:39
+msgid "Missing requirement. Unable to upgrade."
+msgstr "Pré-requis absent. Impossible de mettre à jour."
+
+#: Module.php:561
+msgid "CAS Login"
+msgstr "Connexion CAS"
+
+#: Module.php:578
+msgid "[Unknown idp]"
+msgstr "[IdP inconnu]"
+
+#: src/Controller/ApiController.php:116 src/Controller/ApiController.php:148
+#: src/Controller/ApiController.php:168 src/Controller/ApiController.php:409
+#: src/Controller/ApiController.php:433 src/Controller/ApiController.php:897
+#: src/Controller/GuestApiController.php:326
+#: src/Controller/GuestApiController.php:844
+msgid "Access forbidden."
+msgstr "Accès interdit."
+
+#: src/Controller/ApiController.php:130 src/Controller/ApiController.php:138
+#: src/Controller/ApiController.php:158 src/Controller/ApiController.php:178
+#: src/Controller/ApiController.php:186 src/Controller/ApiController.php:194
+#: src/Controller/ApiController.php:202 src/Controller/ApiController.php:210
+msgid "Method Not Allowed"
+msgstr "Méthode non autorisée"
+
+#: src/Controller/ApiController.php:241
+msgid "User cannot login: already logged."
+msgstr "L’utilisateur ne peut pas se connecter : il est déjà connecté."
+
+#: src/Controller/ApiController.php:257 src/Controller/ApiController.php:488
+#: src/Controller/ApiController.php:719
+#: src/Controller/GuestApiController.php:147
+#: src/Controller/GuestApiController.php:388
+#: src/Controller/GuestApiController.php:652
+#: src/Controller/TraitGuestController.php:521
+msgid "Email is required."
+msgstr "Un courriel est requis."
+
+#: src/Controller/ApiController.php:263 src/Controller/ApiController.php:494
+#: src/Controller/ApiController.php:724 src/Controller/ApiController.php:735
+#: src/Controller/GuestApiController.php:153
+#: src/Controller/GuestApiController.php:394
+#: src/Controller/GuestApiController.php:658
+#: src/Controller/GuestApiController.php:670
+#: src/Controller/TraitGuestController.php:528
+msgid "Invalid email."
+msgstr "Mail incorrect."
+
+#: src/Controller/ApiController.php:269 src/Controller/ApiController.php:851
+#: src/Controller/GuestApiController.php:159
+#: src/Controller/GuestApiController.php:799
+msgid "Password is required."
+msgstr "Le mot de passe est nécessaire."
+
+#: src/Controller/ApiController.php:284 src/Controller/ApiController.php:293
+#: src/Controller/GuestApiController.php:174
+#: src/Controller/GuestApiController.php:183
+#: src/Controller/GuestApiController.php:212
+#: src/Controller/GuestApiController.php:217
+msgid "Wrong email or password."
+msgstr "Mail ou mot de passe incorrect."
+
+#: src/Controller/ApiController.php:333
+msgid "Your account is under moderation for opening."
+msgstr "Votre compte est en cours de modération pour l’ouverture."
+
+#: src/Controller/ApiController.php:338 src/Controller/ApiController.php:542
+#: src/Controller/GuestApiController.php:446
+#: src/Controller/TraitGuestController.php:560
+msgid "Check your email to confirm your registration."
+msgstr "Vérifiez vos mails pour confirmer l’inscription."
+
+#: src/Controller/ApiController.php:376
+#: src/Controller/GuestApiController.php:265
+msgid "User not logged."
+msgstr "Utilisateur non connecté."
+
+#: src/Controller/ApiController.php:395
+#: src/Controller/GuestApiController.php:281
+msgid "Successfully logged out."
+msgstr "Déconnecté avec succès."
+
+#: src/Controller/ApiController.php:440
+#: src/Controller/GuestApiController.php:332
+msgid "User cannot register: already logged."
+msgstr "L’utilisateur ne peut pas s’inscrire : il est déjà connecté."
+
+#: src/Controller/ApiController.php:469
+#: src/Controller/GuestApiController.php:369
+msgid "A site is required to register."
+msgstr "Un site est nécessaire pour s’inscrire."
+
+#: src/Controller/ApiController.php:480
+#: src/Controller/GuestApiController.php:380
+msgid "The site doesn’t exist."
+msgstr "Le site n’existe pas."
+
+#: src/Controller/ApiController.php:525 src/Controller/ApiController.php:536
+#: src/Controller/GuestApiController.php:429
+#: src/Controller/GuestApiController.php:440
+#: src/Controller/TraitGuestController.php:543
+#: src/Controller/TraitGuestController.php:554
+msgid "Already registered."
+msgstr "Déjà enregistré."
+
+#: src/Controller/ApiController.php:584
+#: src/Controller/GuestApiController.php:488
+#: src/Controller/TraitGuestController.php:604
+msgid "Unknown error before creation of user."
+msgstr "Erreur inconnue avant la création de l’utilisateur."
+
+#: src/Controller/ApiController.php:618
+#: src/Controller/GuestApiController.php:521
+#: src/Controller/TraitGuestController.php:631
+msgid "Unknown error during creation of user."
+msgstr "Erreur inconnue lors de la création de l’utilisateur."
+
+#: src/Controller/ApiController.php:668
+#: src/Controller/GuestApiController.php:603
+#: src/Controller/GuestApiController.php:1121
+msgid "An error occurred when the email was sent."
+msgstr "Une erreur est survenue lorsque le mail a été envoyé."
+
+#: src/Controller/ApiController.php:684
+#: src/Controller/GuestApiController.php:619
+msgid "Thank you for registering. You can now log in and use the library."
 msgstr ""
-"Ce module ne peut pas être utilisé en même temps que le module GuestUser "
-"pour une version inférieure à 3.3.5. Ce dernier doit donc être mis à jour "
-"d’abord, ou désactivé. Ensuite, les utilisateurs et les paramètres pourront "
-"être à mis à niveau pour toutes les versions."
+"Merci pour votre inscription. Vous pouvez maintenant vous connecter et "
+"utiliser la bibliothèque."
 
-#: src/Controller/Site/AnonymousController.php:275
-msgid "[Omeka Guest] New registration"
-msgstr "[Omeka Invité] Nouvelle inscription"
+#: src/Controller/ApiController.php:687
+#: src/Controller/GuestApiController.php:622
+msgid ""
+"Thank you for registering. Please check your email for a confirmation "
+"message. Once you have confirmed your request, you will be able to log in."
+msgstr ""
+"Merci de vous être enregistré. Veuillez vérifier votre courrier électronique "
+"pour le message de confirmation. Une fois la confirmation faite, vous "
+"pourrez vous connecter."
 
-#: src/Controller/Site/AnonymousController.php:311
+#: src/Controller/ApiController.php:690
+#: src/Controller/GuestApiController.php:625
+msgid ""
+"Thank you for registering. Please check your email for a confirmation "
+"message. Once you have confirmed your request, a moderator will confirm "
+"registration."
+msgstr ""
+"Merci de votre inscription. Merci de vérifier votre mail pour le message de "
+"confirmation. Une fois l’inscription confirmée, un modérateur la validera."
+
+#: src/Controller/ApiController.php:705
+#: src/Controller/GuestApiController.php:644
+msgid "A logged user cannot change the password with this method."
+msgstr ""
+"Un utilisateur connecté ne peut pas changer de mot de passe par ce moyen."
+
+#: src/Controller/ApiController.php:740
+#: src/Controller/GuestApiController.php:676
+msgid "User is not active and cannot update password."
+msgstr ""
+"L’utilisateur n’est pas actif et ne peut pas mettre à jour son mot de passe."
+
+#: src/Controller/ApiController.php:831
+#: src/Controller/GuestApiController.php:776
+msgid "Invalid token."
+msgstr "Jeton invalide."
+
+#: src/Controller/ApiController.php:837
+#: src/Controller/GuestApiController.php:783
+msgid "This token is invalid. Check your email."
+msgstr "Le jeton est incorrect. Vérifiez votre mail."
+
+#: src/Controller/ApiController.php:846
+#: src/Controller/GuestApiController.php:793
+msgid "Password token expired."
+msgstr "Le jeton pour changer le mot de passe a expiré."
+
+#: src/Controller/ApiController.php:857 src/Controller/ApiController.php:1044
+#: src/Controller/GuestApiController.php:806
+#: src/Controller/GuestApiController.php:1012
+msgid "New password should have 6 characters or more."
+msgstr "Le nouveau mot de passe doit avoir au moins six caractères."
+
+#: src/Controller/ApiController.php:956
+#: src/Controller/GuestApiController.php:929
+msgid "Request is empty."
+msgstr "La requête est vide."
+
+#: src/Controller/ApiController.php:981
+#: src/Controller/GuestApiController.php:953
+msgid "Email cannot be updated: the user is not related to a site."
+msgstr ""
+"Le mail ne peut pas être mis à jour : l’utilisateur n’est pas lié à un site."
+
+#: src/Controller/ApiController.php:1003
+#: src/Controller/GuestApiController.php:974
+msgid "Your request contains metadata that cannot be updated."
+msgstr ""
+"Votre requête contient des métadonnées qui ne peuvent pas être mis à jour."
+
+#: src/Controller/ApiController.php:1010
+#: src/Controller/GuestApiController.php:980
+msgid "The new name is empty."
+msgstr "Le nouveau nom est vide."
+
+#: src/Controller/ApiController.php:1025
+#: src/Controller/GuestApiController.php:996
+msgid "You cannot update password and another data in the same time."
+msgstr ""
+"Vous ne pouvez pas mettre à jour le mot de passe et d’autres données en même "
+"temps."
+
+#: src/Controller/ApiController.php:1031
+#: src/Controller/GuestApiController.php:1001
+msgid "Existing password empty."
+msgstr "Le mot de passe existant est vide."
+
+#: src/Controller/ApiController.php:1037
+#: src/Controller/GuestApiController.php:1006
+msgid "New password empty."
+msgstr "Nouveau mot de passe vide."
+
+#: src/Controller/ApiController.php:1052
+#: src/Controller/GuestApiController.php:1019
+msgid "Wrong password."
+msgstr "Mot de passe incorrect."
+
+#: src/Controller/ApiController.php:1081
+#: src/Controller/GuestApiController.php:1042
+msgid "You cannot update email and another data in the same time."
+msgstr ""
+"Vous ne pouvez pas mettre à jour l’adresse mail et d’autres données en même "
+"temps."
+
+#: src/Controller/ApiController.php:1087
+#: src/Controller/GuestApiController.php:1047
+msgid "New email empty."
+msgstr "Nouveau mail vide."
+
+#: src/Controller/ApiController.php:1172
+msgid "Check your email \"{email}\" to confirm the change."
+msgstr "Vérifiez votre mail « {email} » pour confirmer le changement."
+
+#: src/Controller/GuestApiController.php:114
+#: src/Controller/GuestApiController.php:297
+msgid "Unauthorized access."
+msgstr "Accès non autorisé."
+
+#: src/Controller/GuestApiController.php:138
+msgid "User cannot log in: already logged."
+msgstr "L’utilisateur ne peut pas se connecter : il est déjà connecté."
+
+#: src/Controller/GuestApiController.php:756
+msgid ""
+"An error occurred when sending mail. Retry later or contact administrator."
+msgstr ""
+"Une erreur est survenue lorsque le mail a été envoyé. Réessayez plus tard ou "
+"contactez l’administrateur."
+
+#: src/Controller/GuestApiController.php:1063
+msgid "The new email is the same than the current one."
+msgstr "Le nouveau mail est le même que l’actuel."
+
+#: src/Controller/Site/AnonymousController.php:427
 msgid "Invalid token stop"
 msgstr "Jeton invalide"
 
-#: src/Controller/Site/GuestController.php:49
+#: src/Controller/Site/AnonymousController.php:525
+#: src/Controller/TraitGuestController.php:736
+msgid "[Omeka Guest] New registration"
+msgstr "[Omeka Invité] Nouvelle inscription"
+
+#: src/Controller/Site/AnonymousController.php:814
+msgid "This dialog is not managed."
+msgstr "Ce dialogue n’est pas pris en charge."
+
+#: src/Controller/Site/AnonymousController.php:839
+msgid "An error occurred when loading dialog."
+msgstr "Une erreur est survenue en affichant le dialogue."
+
+#: src/Controller/Site/GuestController.php:87
 msgid "My Account"
 msgstr "Mon compte"
 
-#: src/Controller/Site/GuestController.php:73
+#: src/Controller/Site/GuestController.php:114
 msgid "My account"
 msgstr "Mon compte"
 
-#: src/Generic/AbstractModule.php:66 src/Generic/AbstractModule.php:740
-#, php-format
-msgid "This module requires the module \"%s\"."
-msgstr "Ce module requiert le module \"%s\"."
+#: src/Site/BlockLayout/ForgotPassword.php:53
+msgid "Display the form to recover the password."
+msgstr "Afficher le formulaire le mot de passe."
 
-#: src/Generic/AbstractModule.php:73
-#, php-format
-msgid "This module requires modules \"%s\"."
-msgstr "Ce module requiert les modules \"%s\"."
+#: src/Site/BlockLayout/Login.php:114
+msgid "Display the login form."
+msgstr "Affiche le formulaire de connexion."
 
-#: src/Generic/AbstractModule.php:80
-msgid "This module has resources that cannot be installed."
-msgstr "Ce module a des ressources qui ne peuvent pas être installées."
-
-#: src/Generic/AbstractModule.php:87
-msgid ""
-"This module cannot install its tables, because they exist already. Try to "
-"remove them first."
+#: src/Site/BlockLayout/Register.php:85
+msgid "Display the register form. The options are set in site settings."
 msgstr ""
-"Ce module ne peut pas installer ses tables car elles existent déjà. Essayez "
-"de les supprimer manuellement."
+"Affiche le formulaire d’inscription. Les options sont dans les paramètres du "
+"site."
 
-#: src/Generic/AbstractModule.php:328
-#, php-format
-msgid "The module removed tables \"%s\" from a previous broken install."
-msgstr ""
-"Le module a supprimé les tables « %s » depuis une installation échouée."
+#: src/View/Helper/UserBarDelegator.php:129
+msgid "Search manager"
+msgstr "Moteurs de recherche"
 
-#: src/Generic/AbstractModule.php:735
-#, php-format
-msgid "This module requires the module \"%s\", version %s or above."
-msgstr "Ce module requiert le module « %s », version %s ou supérieure."
+#: src/View/Helper/UserBarDelegator.php:136
+msgid "Search config"
+msgstr "Page de recherche"
 
-#: src/Generic/AbstractModule.php:832
-#, php-format
-msgid ""
-"The module \"%s\" was automatically deactivated because the dependencies are "
-"unavailable."
-msgstr ""
-"Le module \"%s\" a été automatiquement désactivé car ses dépendances ne sont "
-"plus disponibles."
+#: view/common/block-layout/guest-register.phtml:30
+#: view/common/dialog/login.phtml:60 view/common/dialog/login.phtml:63
+#: view/common/dialog/register.phtml:43
+#: view/guest/site/anonymous/login.phtml:111
+#: view/guest/site/anonymous/register.phtml:28
+msgid "Register"
+msgstr "Inscrivez-vous"
 
-#: view/common/admin/guest-list.phtml:13 view/common/admin/guest.phtml:13
-msgid "Guest account"
-msgstr "Compte invité"
+#: view/common/block-template/guest-login-token.phtml:22
+#: view/guest/site/anonymous/login-token.phtml:49
+msgid "Resend a code"
+msgstr "Renvoyer un code"
 
-#: view/common/admin/guest-list.phtml:17 view/common/admin/guest.phtml:16
-#, php-format
-msgid "Site: %s"
-msgstr "Site : %s"
+#: view/common/dialog/register.phtml:25
+msgid "The two passwords do not match."
+msgstr "Les mots de passe ne correspondent pas."
 
-#: view/common/admin/guest-list.phtml:17 view/common/admin/guest.phtml:16
-msgid "none"
-msgstr "aucun"
-
-#: view/common/admin/guest-list.phtml:20 view/common/admin/guest.phtml:19
-#, php-format
-msgid "Agreed terms: %s"
-msgstr "A accepté les termes : %s"
+#: view/common/guest-login-links.phtml:40
+msgid "Select your identity provider…"
+msgstr "Choisir son fournisseur d’identité…"
 
 #: view/common/navigation-link-form/login-board.phtml:21
-msgid "Label Login"
-msgstr "Libellé de la connexion"
+msgid "Label Log in"
+msgstr "Libellé pour Connexion"
 
 #: view/common/navigation-link-form/login-board.phtml:22
 msgid "Label My board"
@@ -131,99 +374,192 @@ msgstr "Afficher le libellé Mon tableau de bord"
 msgid "Display user name"
 msgstr "Afficher le nom de l’utilisateur"
 
-#: view/guest/site/anonymous/auth-error.phtml:10
+#: view/common/navigation-link-form/login-logout.phtml:19
+msgid "Label log in"
+msgstr "Libellé de la connexion"
+
+#: view/common/navigation-link-form/login-logout.phtml:20
+msgid "Label log out"
+msgstr "Libellé de la déconnexion"
+
+#: view/common/user-settings-guest-list.phtml:14
+#: view/common/user-settings-guest.phtml:13
+msgid "Guest account"
+msgstr "Compte invité"
+
+#: view/common/user-settings-guest-list.phtml:18
+#: view/common/user-settings-guest.phtml:16
+#, php-format
+msgid "Site: %s"
+msgstr "Site : %s"
+
+#: view/common/user-settings-guest-list.phtml:18
+#: view/common/user-settings-guest.phtml:16
+msgid "none"
+msgstr "aucun"
+
+#: view/common/user-settings-guest-list.phtml:21
+#: view/common/user-settings-guest.phtml:19
+#, php-format
+msgid "Agreed terms: %s"
+msgstr "A accepté les termes : %s"
+
+#: view/guest/site-admin/index/guest-navigation.phtml:34
+msgid "Guest navigation"
+msgstr "Navigation Invité"
+
+#: view/guest/site/anonymous/auth-error.phtml:24
+#: view/guest/site/anonymous/confirm.phtml:24
+#: view/guest/site/anonymous/create-password.phtml:27
+#: view/guest/site/anonymous/forgot-password.phtml:27
+#: view/guest/site/anonymous/login-token.phtml:31
+#: view/guest/site/anonymous/login.phtml:50
+#: view/guest/site/anonymous/register.phtml:35
+msgid "Breadcrumb"
+msgstr "Fil d’Ariane"
+
+#: view/guest/site/anonymous/auth-error.phtml:33
 msgid "Authentication error"
 msgstr "Erreur d’authentification"
 
-#: view/guest/site/anonymous/auth-error.phtml:13
+#: view/guest/site/anonymous/auth-error.phtml:40
 msgid ""
 "An error occurred during the authentication via a third party authenticator."
 msgstr ""
 "Une erreur est survenue durant l’authentification via une tierce partie."
 
-#: view/guest/site/anonymous/auth-error.phtml:16
+#: view/guest/site/anonymous/auth-error.phtml:43
 msgid "Contact your administrator for more information."
 msgstr "Contactez votre administrateur pour plus d’information."
 
-#: view/guest/site/anonymous/forgot-password.phtml:14
-msgid "Forgot Password"
-msgstr "Mot de passe oublié"
+#: view/guest/site/anonymous/confirm.phtml:33
+msgid "Confirmation of registration"
+msgstr "Confirmation des inscriptions"
 
-#: view/guest/site/anonymous/forgot-password.phtml:18
+#: view/guest/site/anonymous/create-password.phtml:44
+msgid "Submit new password"
+msgstr "Soumettre un nouveau mot de passe"
+
+#: view/guest/site/anonymous/forgot-password.phtml:44
 msgid "Send an email to reset the password"
 msgstr "Envoyer un mail pour réinitialiser le mot de passe"
 
-#: view/guest/site/anonymous/login.phtml:13
-msgid "Login"
-msgstr "Identifiez-vous"
+#: view/guest/site/anonymous/register.phtml:66
+msgid "Create the account"
+msgstr "Créer le compte"
 
-#: view/guest/site/anonymous/login.phtml:19
-msgid ""
-"Your account seems to have an error. Contact your administrator to login."
-msgstr ""
-"Votre compte semble avoir une erreur. Contactez votre administrateur pour "
-"vous connecter."
-
-#: view/guest/site/anonymous/register.phtml:19
-#: view/guest/site/anonymous/register.phtml:26
-msgid "Register"
-msgstr "Inscrivez-vous"
-
-#: view/guest/site/guest/accept-terms.phtml:19
+#: view/guest/site/guest/accept-terms.phtml:36
 msgid "Accept terms and conditions"
 msgstr "Accepter les termes et les conditions"
 
-#: view/guest/site/guest/accept-terms.phtml:27
+#: view/guest/site/guest/accept-terms.phtml:42
+msgid "I agree with terms and conditions."
+msgstr "J’accepte les termes et conditions."
+
+#: view/guest/site/guest/accept-terms.phtml:56
 msgid "Accept"
 msgstr "Accepter"
 
-#: view/guest/site/guest/accept-terms.phtml:32
-#, php-format
-msgid "The terms and conditions can be read %shere%s."
-msgstr "Les termes et les conditions peuvent être consultés %sici%s."
+#: view/guest/site/guest/board.phtml:43
+msgid "Log out"
+msgstr "Se déconnecter"
 
-#: view/guest/site/guest/update-email.phtml:17
+#: view/guest/site/guest/update-email.phtml:35
 msgid "My email"
 msgstr "Mon adresse mail"
 
-#: view/guest/site/guest/widget/account.phtml:14
+#: view/guest/site/guest/widget/account.phtml:18
 msgid "Update account info and password"
 msgstr "Actualiser les infos et le mot de passe du compte"
 
-#: view/guest/site/guest/widget/account.phtml:18
+#: view/guest/site/guest/widget/account.phtml:22
 msgid "Update email"
 msgstr "Mettre à jour le mail"
 
-#: Module.php:130 src/Form/SettingsFieldset.php:15
-#: src/Form/SiteSettingsFieldset.php:14
+#: data/scripts/upgrade.php:94
+msgid ""
+"This module integrates the features from module GuestApi, that is no longer "
+"needed. The config were merged (texts of messages) so you should check them "
+"in {link_url}main settings{link_end}. The module was disabled, but you "
+"should uninstall the module once params are checked."
+msgstr ""
+"Ce module intègre les fonctionnalités du module GuestApi, qui n’est plus "
+"nécessaire. La configuration a été fusionnée (texte des messages) et vous "
+"pouvez les vérifier dans les {link_url}paramètres généraux{link_end}. Le "
+"module a été désactivé, mais vous devez le désinstaller une fois les "
+"paramètres vérifiés."
+
+#: data/scripts/upgrade.php:143
+msgid ""
+"A new option allows to display the list of external accounts on login page."
+msgstr ""
+"Une nouvelle option permet d’afficher la liste des comptes externes sur la "
+"page de connexion."
+
+#: data/scripts/upgrade.php:152
+msgid ""
+"The form to reset agreement status was moved to a task of module {link}Easy "
+"Admin{link_end}."
+msgstr ""
+"Le formulaire pour réinitialiser l’acceptation des conditions a été déplacé "
+"dans une tâche du module {link}Easy Admin{link_end}."
+
+#: data/scripts/upgrade.php:165
+msgid ""
+"An option allows to define the type of display for the list of external "
+"connection (cas/sso) as a list of links or a select."
+msgstr ""
+"Une nouvelle option permet d’indiquer le type d affichage pour la connexion "
+"externe (cas/sso) : liens, boutons ou menu déroulant."
+
+#: data/scripts/upgrade.php:172
+msgid ""
+"It is now possible to show the register form beside the login form. Page "
+"blocks Login and Register are available too."
+msgstr ""
+"Il est désormais possible d’afficher la page d’inscription sur la page de "
+"connexion. Des blocs Connexion et Inscription sont disponibles également."
+
+#: data/scripts/upgrade.php:184
+msgid ""
+"It is now possible to hide the user bar for guests separately from admins."
+msgstr ""
+"Il est désormais possible de cacher la barre utilisateur pour les invités "
+"séparément des admins."
+
+#: data/scripts/upgrade.php:189
+msgid ""
+"It is now possible to configure a specific navigation and a specific home "
+"page for guest via the site sub-menu \"Navigation for guest\" and in site "
+"settings."
+msgstr ""
+"Il est désormais possible de configurer une navigation et une page d’accueil "
+"spécifiques pour les invités via un sous-menu du site « Navigation Invité » "
+"et dans les paramètres de site."
+
+#: data/scripts/upgrade.php:196
+msgid ""
+"It is now possible to theme the default login page with the default site "
+"theme."
+msgstr ""
+"Il est désormais possible de thèmer la page de connexion par défaut avec le "
+"thème du site par défaut."
+
+#: data/scripts/upgrade.php:215
+msgid "It is now possible to define the role on registering."
+msgstr "Il est désormais possible de définir le rôle lors de l’inscription."
+
+#: Module.php:195 Module.php:620 src/Form/SiteSettingsFieldset.php:14
+#: src/Form/SiteSettingsFieldset.php:17 src/Form/SettingsFieldset.php:15
+#: src/Form/SettingsFieldset.php:18 config/module.config.php:11
 msgid "Guest"
 msgstr "Invité"
 
-#: Module.php:301
-msgid "All guests must agreed the terms one more time."
-msgstr "Tous les invités doivent accepter les termes une nouvelle fois."
+#: Module.php:635 config/module.config.php:377 config/module.config.php:450
+msgid "I agree the terms and conditions."
+msgstr "J’accepte les termes et conditions."
 
-#: Module.php:306
-msgid "All guests agreed the terms."
-msgstr "Tous les invités ont accepté les termes."
-
-#: Module.php:415 Module.php:472
-msgid "Agreed terms"
-msgstr "A accepté les termes"
-
-#: Module.php:455
-msgid "Guest site"
-msgstr "Site utilisateur"
-
-#: Module.php:456
-msgid ""
-"This parameter is used to manage some site related features, in particular "
-"messages."
-msgstr ""
-"Ce paramètre est utilisé pour gérer certaines fonctionnalités liées à "
-"certains sites, en particulier les messages."
-
-#: Module.php:483
+#: Module.php:710
 msgid ""
 "Send an email to confirm registration after moderation (user should be "
 "activated first)"
@@ -231,17 +567,33 @@ msgstr ""
 "Envoyer un mail pour confirmer l’inscription après la modération "
 "(l’utilisateur doit être d’abord activé)"
 
-#: Module.php:506
+#: Module.php:725
+msgid "Guest site"
+msgstr "Site utilisateur"
+
+#: Module.php:726
+msgid ""
+"This parameter is used to manage some site related features, in particular "
+"messages."
+msgstr ""
+"Ce paramètre est utilisé pour gérer certaines fonctionnalités liées à "
+"certains sites, en particulier les messages."
+
+#: Module.php:743
+msgid "Agreed terms"
+msgstr "A accepté les termes"
+
+#: Module.php:770
 msgid "Clear registration token"
 msgstr "Supprimer le jeton d’enregistrement"
 
-#: Module.php:600
+#: Module.php:864
 msgid "You cannot send a message to confirm registration: user is not active."
 msgstr ""
 "Vous ne pouvez pas envoyer un message de confirmation de l’inscription : "
 "l’utilisateur n’est pas actif."
 
-#: Module.php:617
+#: Module.php:881
 msgid ""
 "A default site should be set or the user should have a site in order to "
 "confirm registration."
@@ -249,135 +601,175 @@ msgstr ""
 "Un site par défaut doit être défini pour que l’utilisateur puisse confirmer "
 "son inscription."
 
-#: Module.php:649
+#: Module.php:930
 msgid "The message of confirmation of the registration has been sent."
 msgstr "Le message de confirmation de l’inscription a été envoyé."
 
-#: Module.php:652 src/Controller/Site/GuestController.php:214
-#: src/Controller/Site/AnonymousController.php:292
-msgid "An error occurred when the email was sent."
-msgstr "Une erreur est survenue lorsque le mail a été envoyé."
+#: Module.php:1028
+msgid "Guest: Reset terms agreement for all guests"
+msgstr ""
+"Guest : Réinitialisation de l’acceptation des conditions pour tous les "
+"invités"
 
-#: Module.php:853
+#: Module.php:1034
+msgid "Guest: Terms agreement"
+msgstr "Invité : Acceptation des conditions"
+
+#: Module.php:1035
+msgid "Reset the terms of use agreement for all guest users."
+msgstr ""
+"Réinitialisation de l’acceptation des conditions pour tous les invités."
+
+#: Module.php:1047
+msgid "Options to reset agreement terms"
+msgstr "Options pour réinitialiser l’acceptation des conditions"
+
+#: Module.php:1058
+msgid "Reset terms agreement for all guests"
+msgstr "Réinitialisation de l’acceptation des termes pour tous les invités"
+
+#: Module.php:1059
 msgid ""
-"The module GuestUser is installed. Users and settings from this module are "
-"upgraded."
+"When terms and conditions are updated, you may want guests agree them one "
+"more time. Warning: to set false will impact all guests. So warn them some "
+"time before."
 msgstr ""
-"Le module GuestUser est installé. Les utilisateurs et les paramètres de ce "
-"module sont mis à niveau."
+"Quand les termes et les conditions sont mis à jour, vous pouvez souhaiter "
+"que les utilisateurs invités les acceptent à nouveau. Attention : cocher la "
+"case impactera tous les invités. Il est conseillé de les prévenir auparavant."
 
-#: Module.php:859
-#, php-format
-msgid "To upgrade customized templates from module GuestUser, see %sreadme%s."
+#: Module.php:1061
+msgid "No change"
+msgstr "Pas de changement"
+
+#: Module.php:1062
+msgid "Set false"
+msgstr "Indiquer faux"
+
+#: Module.php:1063
+msgid "Set true"
+msgstr "Indiquer vrai"
+
+#: src/Mvc/Controller/Plugin/ValidateLogin.php:213
+#: src/Controller/Site/AnonymousController.php:784
+msgid "User name, email, or password is invalid"
+msgstr "Nom utilisateur, mail ou mot de passe invalide"
+
+#: src/Mvc/Controller/Plugin/ValidateLogin.php:214
+#: src/Authentication/Adapter/PasswordAdapter.php:25
+#: src/Authentication/Adapter/PasswordAdapter.php:33
+#: src/Controller/Site/AnonymousController.php:783
+msgid "Email or password invalid"
+msgstr "Email ou mot de passe invalide"
+
+#: src/Job/GuestAgreement.php:27
+msgid "All guests must agreed the terms one more time."
+msgstr "Tous les invités doivent accepter les termes une nouvelle fois."
+
+#: src/Job/GuestAgreement.php:33
+msgid "All guests agreed the terms."
+msgstr "Tous les invités ont accepté les termes."
+
+#: src/Job/GuestAgreement.php:38
+msgid "No process can be done without settings."
+msgstr "Aucun traitement ne peut être fait sans paramètres."
+
+#: src/Authentication/Adapter/PasswordAdapter.php:42
+msgid "Your account has not been confirmed: check your email."
 msgstr ""
-"Pour mettre à niveau les gabarits du module GuestUser, consulter le "
-"%sreadme%s."
+"Votre mail n’a pas encore été confirmé : veuillez vérifier votre courrier."
 
-#: src/Form/SettingsFieldset.php:26
-msgid "Registration"
-msgstr "Inscription"
+#: src/Form/SiteSettingsFieldset.php:30
+msgid "Emails to notify registrations"
+msgstr "Adresses mails pour informer des inscriptions"
 
-#: src/Form/SettingsFieldset.php:27
-msgid ""
-"Allow guest registration without administrator approval. The link to use is "
-"\"/s/my-site/guest/register\"."
-msgstr ""
-"Permet aux visiteurs de s’inscrire sans approbation d’un administrateur. Le "
-"lien à utiliser est \"/s/my-site/guest/register\"."
-
-#: src/Form/SettingsFieldset.php:29
-msgid "Open to everyone"
-msgstr "Ouvert à tous"
-
-#: src/Form/SettingsFieldset.php:30
-msgid "Open with moderation"
-msgstr "Ouvert avec modération"
-
-#: src/Form/SettingsFieldset.php:31
-msgid "Closed to visitors"
-msgstr "Fermé aux visiteurs"
-
-#: src/Form/SettingsFieldset.php:43
-msgid "Default emails to notify registrations"
-msgstr "Adresses mails par défaut pour informer des inscriptions"
-
-#: src/Form/SettingsFieldset.php:44 src/Form/SiteSettingsFieldset.php:24
+#: src/Form/SiteSettingsFieldset.php:31 src/Form/SettingsFieldset.php:106
 msgid "The list of emails to notify when a user registers, one by row."
 msgstr ""
 "La liste d’adresses mail à notifier quand un visiteur s’inscrit, une par "
 "ligne."
 
-#: src/Form/SettingsFieldset.php:57
-msgid "Add new users to sites"
-msgstr "Ajouter les nouveaux utilisateurs aux sites"
+#: src/Form/SiteSettingsFieldset.php:47
+msgid "Log in Text"
+msgstr "Texte pour la connexion"
 
-#: src/Form/SettingsFieldset.php:73
-msgid "Require ReCaptcha"
-msgstr "Exiger ReCaptcha"
-
-#: src/Form/SettingsFieldset.php:74
-msgid "Check this to require passing a ReCaptcha test when registering"
-msgstr "Case à cocher pour activer le test ReCaptcha lors de l’enregistrement"
-
-#: src/Form/SettingsFieldset.php:85
-msgid "Skip terms agreement"
-msgstr "Ignorer l’acceptation des termes"
-
-#: src/Form/SettingsFieldset.php:96
-msgid "Pages not to redirect"
-msgstr "Pages à ne pas rediriger"
-
-#: src/Form/SettingsFieldset.php:97
-msgid ""
-"Allows to keep some pages available when terms are not yet agreed. Default "
-"pages are included (logout, terms page…). This is a regex, with \"~\" "
-"delimiter, checked against the end of the url."
+#: src/Form/SiteSettingsFieldset.php:48 src/Form/SettingsFieldset.php:193
+msgid "The text to use for the \"Log in\" link in the user bar"
 msgstr ""
-"Permet de garder certaines pages disponibles lorsque les termes n’ont pas "
-"été acceptés. Les pages par défaut sont incluses (déconnexion, page des "
-"termes…). C’est une chaîne regex, avec le délimiteur \"~\", appliqué sur la "
-"fin de l’url."
+"Le libellé à utiliser pour le lien « Se connecter » dans la barre utilisateur"
 
-#: src/Form/SettingsFieldset.php:108
-msgid "Force terms agreement"
-msgstr "Forcer l’acceptation des termes"
+#: src/Form/SiteSettingsFieldset.php:60
+msgid "Register Text"
+msgstr "Infos sur l’inscription"
 
-#: src/Form/SettingsFieldset.php:109
-msgid "If unchecked, the user will be logged out if terms are not accepted."
-msgstr ""
-"Si décoché, l’utilisateur sera déconnecté s’il n’accepte pas les termes."
-
-#: src/Form/SettingsFieldset.php:122
-msgid "Default login text"
-msgstr "Texte par défaut de la connexion"
-
-#: src/Form/SettingsFieldset.php:123 src/Form/SiteSettingsFieldset.php:38
-msgid "The text to use for the \"Login\" link in the user bar"
-msgstr ""
-"Le libellé à utiliser pour le lien d’identification dans la barre utilisateur"
-
-#: src/Form/SettingsFieldset.php:134
-msgid "Default register text"
-msgstr "Texte par défaut pour l’inscription"
-
-#: src/Form/SettingsFieldset.php:135 src/Form/SiteSettingsFieldset.php:50
+#: src/Form/SiteSettingsFieldset.php:61 src/Form/SettingsFieldset.php:206
 msgid "The text to use for the \"Register\" link in the user bar"
 msgstr ""
 "Le libellé à utiliser pour le lien d’inscription dans la barre utilisateur"
 
-#: src/Form/SettingsFieldset.php:146
-msgid "Default dashboard label"
-msgstr "Intitulé par défaut du tableau de bord"
+#: src/Form/SiteSettingsFieldset.php:73
+msgid "Hide the login form (for sso)"
+msgstr "Cacher le formulaire de connexion (pour sso)"
 
-#: src/Form/SettingsFieldset.php:147 src/Form/SiteSettingsFieldset.php:62
+#: src/Form/SiteSettingsFieldset.php:74
+msgid ""
+"This option allows to display only the links for the other modules, like "
+"Single Sign-On."
+msgstr ""
+"Une nouvelle option permet d’afficher seulement les liens pour les comptes "
+"externes, comme Single Sign-On."
+
+#: src/Form/SiteSettingsFieldset.php:86
+msgid "Display register form on login page"
+msgstr "Afficher le formulaire d’inscription sur la page de connexion"
+
+#: src/Form/SiteSettingsFieldset.php:98
+msgid "Html to display before the login form"
+msgstr "Texte affiché avant le formulaire de connexion"
+
+#: src/Form/SiteSettingsFieldset.php:109
+msgid "Text to display after the login form"
+msgstr "Texte affiché après le formulaire de connexion"
+
+#: src/Form/SiteSettingsFieldset.php:121
+msgid "Html to display before the forgot-password form"
+msgstr "Texte affiché avant le formulaire mot de passe oublié"
+
+#: src/Form/SiteSettingsFieldset.php:132
+msgid "Text to display after the forgot-password form"
+msgstr "Texte affiché sous le formulaire mot de passe oublié"
+
+#: src/Form/SiteSettingsFieldset.php:143
+msgid "In the dialog Log In, use a link for forgot-password"
+msgstr ""
+"Dans le dialogue pour se connecter, ajouter un lien pour le mot de passe "
+"oublié"
+
+#: src/Form/SiteSettingsFieldset.php:155
+msgid "Html to display before the registration form"
+msgstr "Texte affiché avant le formulaire d’inscription"
+
+#: src/Form/SiteSettingsFieldset.php:166
+msgid "Text to display after the registration form"
+msgstr "Texte affiché après confirmation du mail"
+
+#: src/Form/SiteSettingsFieldset.php:177
+msgid "In the dialog Log In, use a link for register"
+msgstr "Dans le dialogue pour se connecter, ajouter un lien pour s’inscrire"
+
+#: src/Form/SiteSettingsFieldset.php:189
+msgid "Dashboard Label"
+msgstr "Intitulé du tableau de bord"
+
+#: src/Form/SiteSettingsFieldset.php:190 src/Form/SettingsFieldset.php:219
 msgid "The text to use for the label on the user’s dashboard"
 msgstr "Le libellé à utiliser pour le titre du tableau de bord utilisateur"
 
-#: src/Form/SettingsFieldset.php:158
-msgid "Default registration features"
-msgstr "Informations par défaut sur l’inscription"
+#: src/Form/SiteSettingsFieldset.php:202
+msgid "Registration Features"
+msgstr "Informations d’inscription"
 
-#: src/Form/SettingsFieldset.php:159 src/Form/SiteSettingsFieldset.php:74
+#: src/Form/SiteSettingsFieldset.php:203 src/Form/SettingsFieldset.php:232
 msgid ""
 "Add some text to the registration screen so people will know what they get "
 "for registering. As you enable and configure plugins that make use of the "
@@ -387,31 +779,62 @@ msgstr ""
 "l’enregistrement. Comme les modules peuvent les étendre, il est conseillé "
 "d’indiquer ce que les utilisateurs peuvent faire et ne pas faire."
 
-#: src/Form/SettingsFieldset.php:162 src/Form/SiteSettingsFieldset.php:77
-msgid "guest-capabilities"
-msgstr "guest-capabilities"
+#: src/Form/SiteSettingsFieldset.php:206 src/Form/SettingsFieldset.php:235
+msgid "guest_capabilities"
+msgstr "guest_capabilities"
 
-#: src/Form/SettingsFieldset.php:184
-msgid "Default subject of the email sent to confirm email"
-msgstr "Sujet par défaut du mail envoyé pour confirmer l’adresse mail"
+#: src/Form/SiteSettingsFieldset.php:230 src/Form/SettingsFieldset.php:259
+msgid "Subject of the email sent to administrator to notify about a new user"
+msgstr ""
+"Sujet du mail envoyé à l’administrateur pour informer de l’inscription d’un "
+"nouvel utilisateur"
 
-#: src/Form/SettingsFieldset.php:188 src/Form/SettingsFieldset.php:243
-#: src/Form/SiteSettingsFieldset.php:103 src/Form/SiteSettingsFieldset.php:158
-#: config/module.config.php:165 config/module.config.php:174
-#: config/module.config.php:195 config/module.config.php:204
+#: src/Form/SiteSettingsFieldset.php:234 src/Form/SettingsFieldset.php:263
+#: config/module.config.php:414
+msgid "[{site_title}] A user is registering"
+msgstr "[{site_title}] Un utilisateur s’est inscrit"
+
+#: src/Form/SiteSettingsFieldset.php:242 src/Form/SettingsFieldset.php:271
+msgid "Email sent to administrator to notify about a new user"
+msgstr ""
+"Message envoyé à l’administrateur pour notifier au sujet d’un nouvel "
+"utilisateur"
+
+#: src/Form/SiteSettingsFieldset.php:246 src/Form/SettingsFieldset.php:275
+msgid ""
+"Hi,\n"
+"A new user, {user_name}, is registering on <a href=\"{site_url}"
+"\">{site_title}</a> ({main_title}).\n"
+"You may moderate this email: {user_email}.\n"
+"This is an automatic message."
+msgstr ""
+"Bonjour,\n"
+"Un nouvel utilisateur, {user_name}, s’est inscrit sur <a href=\"{site_url}"
+"\">{site_title}</a> ({main_title}).\n"
+"Vous pouvez modérer cet email : {user_email}\n"
+"Ceci est un message automatique."
+
+#: src/Form/SiteSettingsFieldset.php:260
+msgid "Subject of the email sent to confirm email"
+msgstr "Sujet du mail envoyé pour confirmer le mail"
+
+#: src/Form/SiteSettingsFieldset.php:264 src/Form/SiteSettingsFieldset.php:325
+#: src/Form/SettingsFieldset.php:293 src/Form/SettingsFieldset.php:354
+#: config/module.config.php:349 config/module.config.php:365
+#: config/module.config.php:422 config/module.config.php:438
 msgid "[{site_title}] Confirm email"
 msgstr "[{site_title}] Confirmer l’adresse mail"
 
-#: src/Form/SettingsFieldset.php:196
-msgid "Default email sent to confirm registration"
-msgstr "Mail par défaut envoyé pour confirmer l’inscription"
+#: src/Form/SiteSettingsFieldset.php:272
+msgid "Email sent to confirm registration"
+msgstr "Mail envoyé pour confirmer l’inscription"
 
-#: src/Form/SettingsFieldset.php:197 src/Form/SiteSettingsFieldset.php:112
+#: src/Form/SiteSettingsFieldset.php:273 src/Form/SettingsFieldset.php:302
 msgid ""
 "The text of the email to confirm the registration and to send the token."
 msgstr "Le texte du mail pour confirmer l’enregistrement et envoyer le jeton."
 
-#: src/Form/SettingsFieldset.php:201 src/Form/SiteSettingsFieldset.php:116
+#: src/Form/SiteSettingsFieldset.php:277 src/Form/SettingsFieldset.php:306
 msgid ""
 "Hi {user_name},\n"
 "You have registered for an account on {main_title} / {site_title} "
@@ -427,21 +850,21 @@ msgstr ""
 "Si vous n’avez pas demandé de rejoindre {main_title}, merci d’ignorer ce "
 "message."
 
-#: src/Form/SettingsFieldset.php:212
-msgid ""
-"Default subject of the email sent to confirm registration after moderation"
-msgstr "Sujet par défaut du mail pour confirmer l’inscription après modération"
+#: src/Form/SiteSettingsFieldset.php:291
+msgid "Subject of the email sent to confirm registration after moderation"
+msgstr "Sujet du mail envoyer pour confirmer l’inscription après modération"
 
-#: src/Form/SettingsFieldset.php:216 src/Form/SiteSettingsFieldset.php:131
-#: config/module.config.php:170 config/module.config.php:200
+#: src/Form/SiteSettingsFieldset.php:295 src/Form/SettingsFieldset.php:324
+#: config/module.config.php:341 config/module.config.php:357
+#: config/module.config.php:430
 msgid "[{site_title}] Account open"
 msgstr "[{site_title}] Compte ouvert"
 
-#: src/Form/SettingsFieldset.php:224
-msgid "Default email sent to confirm registration after moderation"
-msgstr "Mail par défaut envoyé pour confirmer l’inscription après modération"
+#: src/Form/SiteSettingsFieldset.php:303
+msgid "Email sent to confirm registration after moderation"
+msgstr "Mail envoyé pour confirmer l’inscription après modération"
 
-#: src/Form/SettingsFieldset.php:225 src/Form/SiteSettingsFieldset.php:140
+#: src/Form/SiteSettingsFieldset.php:304 src/Form/SettingsFieldset.php:333
 msgid ""
 "When the moderation is set, the user may be informed automatically when the "
 "admin activates account (check box in second user tab)."
@@ -450,33 +873,33 @@ msgstr ""
 "automatiquement quand l’admin active son compte (cocher la case dans le "
 "deuxième onglet)."
 
-#: src/Form/SettingsFieldset.php:229 src/Form/SiteSettingsFieldset.php:144
+#: src/Form/SiteSettingsFieldset.php:308 src/Form/SettingsFieldset.php:337
 msgid ""
 "Hi {user_name},\n"
 "We are happy to open your account on {main_title} / {site_title} "
 "({site_url}).\n"
-"You can now login and discover the site."
+"You can now log in and discover the site."
 msgstr ""
 "Bonjour {user_name},\n"
 "Nous sommes heureux d’ouvrir votre compte sur {main_title} / {site_title} "
 "({site_url}).\n"
 "Vous pouvez maintenant vous connecter et découvrir le site."
 
-#: src/Form/SettingsFieldset.php:239
-msgid "Default subject of email sent to update email"
-msgstr "Sujet par défaut du mail envoyé pour mettre à jour l’adresse mail"
+#: src/Form/SiteSettingsFieldset.php:321
+msgid "Subject of email sent to update email"
+msgstr "Sujet du mail envoyé pour mettre à jour l’adresse mail"
 
-#: src/Form/SettingsFieldset.php:251
-msgid "Default email sent to update email"
-msgstr "Mail par défaut envoyé pour mettre à jour l’adresse mail"
+#: src/Form/SiteSettingsFieldset.php:333
+msgid "Email sent to update email"
+msgstr "Mail envoyé pour mettre à jour l’adresse mail"
 
-#: src/Form/SettingsFieldset.php:252 src/Form/SiteSettingsFieldset.php:167
+#: src/Form/SiteSettingsFieldset.php:334 src/Form/SettingsFieldset.php:363
 msgid "The text of the email sent when the user wants to update it."
 msgstr ""
 "Le texte du mail qui sera envoyé quand l’utilisateur voudra mettre à jour "
 "son adresse."
 
-#: src/Form/SettingsFieldset.php:256 src/Form/SiteSettingsFieldset.php:171
+#: src/Form/SiteSettingsFieldset.php:338 src/Form/SettingsFieldset.php:367
 msgid ""
 "Hi {user_name},\n"
 "You have requested to update email on {main_title} / {site_title} "
@@ -492,41 +915,30 @@ msgstr ""
 "Si vous n’avez pas demandé de mettre à jour votre adresse sur {main_title}, "
 "merci d’ignorer ce message."
 
-#: src/Form/SettingsFieldset.php:267
-msgid "Default message to confirm email on the page"
-msgstr "Message par défaut sur la page pour confirmer le mail"
+#: src/Form/SiteSettingsFieldset.php:352
+msgid "Message to confirm email on the page"
+msgstr "Message sur la page pour confirmer l’adresse mail"
 
-#: src/Form/SettingsFieldset.php:268 src/Form/SiteSettingsFieldset.php:183
+#: src/Form/SiteSettingsFieldset.php:353 src/Form/SettingsFieldset.php:382
 msgid "The message to  display after confirmation of a mail."
 msgstr "Le message à afficher après confirmation du mail."
 
-#: src/Form/SettingsFieldset.php:273 src/Form/SiteSettingsFieldset.php:188
-#: config/module.config.php:179 config/module.config.php:209
+#: src/Form/SiteSettingsFieldset.php:358 src/Form/SettingsFieldset.php:387
+#: src/Controller/Site/AnonymousController.php:540 config/module.config.php:373
+#: config/module.config.php:446
 msgid "Your email \"{user_email}\" is confirmed for {site_title}."
 msgstr "Votre mail \"{user_email}\" a été confirmé pour {site_title}."
 
-#: src/Form/SettingsFieldset.php:282
-msgid "Default message to confirm registration on the page"
-msgstr "Message par défaut pour confirmer l’inscription sur la page"
+#: src/Form/SiteSettingsFieldset.php:367
+msgid "Message to confirm registration on the page"
+msgstr "Message sur la page pour confirmer l’inscription"
 
-#: src/Form/SettingsFieldset.php:287 src/Form/SiteSettingsFieldset.php:202
-#: config/module.config.php:180 config/module.config.php:210
-msgid ""
-"Thank you for registering. Please check your email for a confirmation "
-"message. Once you have confirmed your request, you will be able to log in."
-msgstr ""
-"Merci de vous être enregistré. Veuillez vérifier votre courrier électronique "
-"pour le message de confirmation. Une fois la confirmation faite, vous "
-"pourrez vous connecter."
+#: src/Form/SiteSettingsFieldset.php:381
+msgid "Message to confirm registration and moderation on the page"
+msgstr "Message sur la page pour confirmer l’inscription et la modération"
 
-#: src/Form/SettingsFieldset.php:296
-msgid "Default message to confirm registration and moderation on the page"
-msgstr ""
-"Le message par défaut pour confirmer l’inscription et la modération sur la "
-"page"
-
-#: src/Form/SettingsFieldset.php:301 src/Form/SiteSettingsFieldset.php:216
-#: config/module.config.php:181 config/module.config.php:211
+#: src/Form/SiteSettingsFieldset.php:386 src/Form/SettingsFieldset.php:415
+#: config/module.config.php:375 config/module.config.php:448
 msgid ""
 "Thank you for registering. Please check your email for a confirmation "
 "message. Once you have confirmed your request and we have confirmed it, you "
@@ -536,208 +948,484 @@ msgstr ""
 "de confirmation. Une fois l’adresse mail confirmée et notre vérification, "
 "vous pourrez vous connecter."
 
-#: src/Form/SettingsFieldset.php:310
-msgid "Default text for terms and conditions"
-msgstr "Texte par défaut pour les termes et conditions"
-
-#: src/Form/SettingsFieldset.php:311 src/Form/SiteSettingsFieldset.php:226
-msgid "The text to display to accept condtions."
-msgstr "Le texte à afficher pour accepter les conditions."
-
-#: src/Form/SettingsFieldset.php:322
-msgid "Default page slug of the terms and conditions"
-msgstr "Chemin par défaut de la page des termes et conditions"
-
-#: src/Form/SettingsFieldset.php:323 src/Form/SiteSettingsFieldset.php:239
-msgid "If the text is on a specific page, or for other usage."
-msgstr "Si le texte est sur une page spécifique, ou pour un autre usage."
-
-#: src/Form/SettingsFieldset.php:334
-msgid "Default redirect page after login"
-msgstr "Page de redirection par défaut après connexion"
-
-#: src/Form/ConfigForm.php:17
-msgid "Reset terms agreement for all guests"
-msgstr "Réinitialisation de l’acceptation des termes pour tous les invités"
-
-#: src/Form/ConfigForm.php:18
-msgid ""
-"When terms and conditions are updated, you may want guests agree them one "
-"more time. Warning: to set false will impact all guests. So warn them some "
-"time before."
-msgstr ""
-"Quand les termes et les conditions sont mis à jour, vous pouvez souhaiter "
-"que les utilisateurs invités les acceptent à nouveau. Attention : cocher la "
-"case impactera tous les invités. Il est conseillé de les prévenir auparavant."
-
-#: src/Form/ConfigForm.php:20
-msgid "No change"
-msgstr "Pas de changement"
-
-#: src/Form/ConfigForm.php:21
-msgid "Set false"
-msgstr "Indiquer vrai"
-
-#: src/Form/ConfigForm.php:22
-msgid "Set true"
-msgstr "Indiquer faux"
-
-#: src/Form/SiteSettingsFieldset.php:23
-msgid "Emails to notify registrations"
-msgstr "Adresses mails pour informer des inscriptions"
-
-#: src/Form/SiteSettingsFieldset.php:37
-msgid "Login Text"
-msgstr "Infos sur l’identifiant"
-
-#: src/Form/SiteSettingsFieldset.php:49
-msgid "Register Text"
-msgstr "Infos sur l’inscription"
-
-#: src/Form/SiteSettingsFieldset.php:61
-msgid "Dashboard Label"
-msgstr "Intitulé du tableau de bord"
-
-#: src/Form/SiteSettingsFieldset.php:73
-msgid "Registration Features"
-msgstr "Informations d’inscription"
-
-#: src/Form/SiteSettingsFieldset.php:99
-msgid "Subject of the email sent to confirm email"
-msgstr "Sujet du mail envoyé pour confirmer le mail"
-
-#: src/Form/SiteSettingsFieldset.php:111
-msgid "Email sent to confirm registration"
-msgstr "Mail envoyé pour confirmer l’inscription"
-
-#: src/Form/SiteSettingsFieldset.php:127
-msgid "Subject of the email sent to confirm registration after moderation"
-msgstr "Sujet du mail envoyer pour confirmer l’inscription après modération"
-
-#: src/Form/SiteSettingsFieldset.php:139
-msgid "Email sent to confirm registration after moderation"
-msgstr "Mail envoyé pour confirmer l’inscription après modération"
-
-#: src/Form/SiteSettingsFieldset.php:154
-msgid "Subject of email sent to update email"
-msgstr "Sujet du mail envoyé pour mettre à jour l’adresse mail"
-
-#: src/Form/SiteSettingsFieldset.php:166
-msgid "Email sent to update email"
-msgstr "Mail envoyé pour mettre à jour l’adresse mail"
-
-#: src/Form/SiteSettingsFieldset.php:182
-msgid "Message to confirm email on the page"
-msgstr "Message sur la page pour confirmer l’adresse mail"
-
-#: src/Form/SiteSettingsFieldset.php:197
-msgid "Message to confirm registration on the page"
-msgstr "Message sur la page pour confirmer l’inscription"
-
-#: src/Form/SiteSettingsFieldset.php:211
-msgid "Message to confirm registration and moderation on the page"
-msgstr "Message sur la page pour confirmer l’inscription et la modération"
-
-#: src/Form/SiteSettingsFieldset.php:225
+#: src/Form/SiteSettingsFieldset.php:396
 msgid "Text for terms and conditions"
 msgstr "Texte pour les termes et conditions"
 
-#: src/Form/SiteSettingsFieldset.php:238
+#: src/Form/SiteSettingsFieldset.php:397
+msgid "The text to display to accept conditions."
+msgstr "Le texte à afficher pour accepter les conditions."
+
+#: src/Form/SiteSettingsFieldset.php:402 src/Form/SettingsFieldset.php:430
+msgid "I agree the {link}terms and conditions{/link}."
+msgstr "J’accepte les {link}termes et conditions{/link}."
+
+#: src/Form/SiteSettingsFieldset.php:411
 msgid "Page slug of the terms and conditions"
 msgstr "Chemin de la page des termes et conditions"
 
-#: src/Form/SiteSettingsFieldset.php:250
-msgid "Redirect page after login"
+#: src/Form/SiteSettingsFieldset.php:412 src/Form/SettingsFieldset.php:440
+msgid "If the text is on a specific page, or for other usage."
+msgstr "Si le texte est sur une page spécifique, ou pour un autre usage."
+
+#: src/Form/SiteSettingsFieldset.php:424
+msgid "Redirect page after logging in"
 msgstr "Redirection après connexion"
 
-#: src/Form/AcceptTermsForm.php:17
-msgid "I agree with terms and conditions."
-msgstr "J’accepte les termes et conditions."
-
-#: src/Controller/Site/GuestController.php:113
-msgid "Password invalid"
-msgstr "Mot de passe incorrect"
-
-#: src/Controller/Site/GuestController.php:126
-msgid "Your modifications have been saved."
-msgstr "Vos modifications ont été enregistrées."
-
-#: src/Controller/Site/GuestController.php:142
-msgid "password"
-msgstr "mot de passe"
-
-#: src/Controller/Site/GuestController.php:185
-msgid "Email invalid"
-msgstr "Email invalide"
-
-#: src/Controller/Site/GuestController.php:193
-msgid "The new email is the same than the current one."
-msgstr "Le nouveau mail est le même que l’actuel."
-
-#: src/Controller/Site/GuestController.php:202
-#: src/Controller/Site/GuestController.php:220
-msgid "user_email"
-msgstr "user_email"
-
-#: src/Controller/Site/GuestController.php:236
-msgid "You already agreed the terms and conditions."
-msgstr "Vous avez déjà accepté les termes et conditions."
-
-#: src/Controller/Site/GuestController.php:272
-msgid "Form invalid"
-msgstr "Formulaire invalide"
-
-#: src/Controller/Site/GuestController.php:282
+#: src/Form/SiteSettingsFieldset.php:425 src/Form/SettingsFieldset.php:453
 msgid ""
-"The access to this website requires you accept the current terms and "
-"conditions."
+"Set \"home\" for home page (admin or public), \"site\" for the current site "
+"home, \"top\" for main public page, \"me\" for guest account, or any path "
+"starting with \"/\", including \"/\" itself for main home page."
 msgstr ""
-"L’accès au site web nécessite d’accepter les termes et conditions actuelles."
+"Indiquer « home » pour la page d’accueil (admin ou public), « site » pour "
+"l’accueil du site actuel, « top » pour l’accueil du site principal, « me » "
+"pour le compte utilisateur, ou tout chemin commençant par « / », y compris "
+"« / » pour la page d’accueil principale."
 
-#: src/Controller/Site/GuestController.php:289
-msgid "Thanks for accepting the terms and condtions."
-msgstr "Merci d’avoir accepté les termes et conditions."
+#: src/Form/SiteSettingsFieldset.php:438
+msgid "Display user bar for guests (require Omeka option)"
+msgstr ""
+"Afficher la barre utilisateur pour les invités (nécessite l’option Omeka)"
 
-#: src/Controller/Site/AnonymousController.php:71
-msgid "Your account is under moderation for opening."
-msgstr "Votre compte est en cours de modération pour l’ouverture."
+#: src/Form/SettingsFieldset.php:33
+msgid "Registration"
+msgstr "Inscription"
 
-#: src/Controller/Site/AnonymousController.php:75
-#: src/Controller/Site/AnonymousController.php:150
-msgid "Check your email to confirm your registration."
-msgstr "Vérifiez vos mails pour confirmer l’inscription."
+#: src/Form/SettingsFieldset.php:34
+msgid ""
+"Allow guest registration without administrator approval. The link to use is "
+"\"/s/my-site/guest/register\"."
+msgstr ""
+"Permet aux visiteurs de s’inscrire sans approbation d’un administrateur. Le "
+"lien à utiliser est \"/s/my-site/guest/register\"."
 
-#: src/Controller/Site/AnonymousController.php:119
-#: src/Controller/Site/AnonymousController.php:125
-msgid "A password must be set."
-msgstr "Un mot de passe doit être indiqué."
+#: src/Form/SettingsFieldset.php:36
+msgid "Open to everyone"
+msgstr "Ouvert à tous"
 
-#: src/Controller/Site/AnonymousController.php:147
-msgid "Already registered."
-msgstr "Déjà enregistré."
+#: src/Form/SettingsFieldset.php:37
+msgid "Open with moderation"
+msgstr "Ouvert avec modération"
 
-#: src/Controller/Site/AnonymousController.php:191
-msgid "Unknown error before creation of user."
-msgstr "Erreur inconnue avant la création de l’utilisateur."
+#: src/Form/SettingsFieldset.php:38
+msgid "Closed to visitors"
+msgstr "Fermé aux visiteurs"
 
-#: src/Controller/Site/AnonymousController.php:211
-#, php-format
-msgid "An error occurred after creation of the guest user: %s"
-msgstr "Une erreur est survenue après la création de l’utilisateur : %s"
+#: src/Form/SettingsFieldset.php:54
+msgid "Default role on register"
+msgstr "Rôle par défaut pour l’inscription"
 
-#: src/Controller/Site/AnonymousController.php:220
-msgid "Unknown error during creation of user."
-msgstr "Erreur inconnue lors de la création de l’utilisateur."
+#: src/Form/SettingsFieldset.php:55 src/Form/SettingsFieldset.php:72
+msgid ""
+"This option is useful for modules that create derivative roles for guests."
+msgstr ""
+"Cette option est utile pour les modules qui créent des rôles dérivés pour "
+"les invités."
 
-#: src/Controller/Site/AnonymousController.php:269
+#: src/Form/SettingsFieldset.php:71
+msgid "Allowed roles for guest"
+msgstr "Rôles autorisés pour les invités"
+
+#: src/Form/SettingsFieldset.php:80 src/Form/SettingsFieldset.php:525
+msgid "Select roles…"
+msgstr "Choisir des rôles…"
+
+#: src/Form/SettingsFieldset.php:88
+msgid "Pages where the user may select an allowed role"
+msgstr "Pages où l’utilisateur peut choisir un rôle"
+
+#: src/Form/SettingsFieldset.php:91
+msgid "Update account"
+msgstr "Mettre à jour le compte"
+
+#: src/Form/SettingsFieldset.php:105
+msgid "Default emails to notify registrations"
+msgstr "Adresses mails par défaut pour informer des inscriptions"
+
+#: src/Form/SettingsFieldset.php:122
+msgid "Add new users to sites"
+msgstr "Ajouter les nouveaux utilisateurs aux sites"
+
+#: src/Form/SettingsFieldset.php:139
+msgid "Require ReCaptcha"
+msgstr "Exiger ReCaptcha"
+
+#: src/Form/SettingsFieldset.php:140
+msgid "Check this to require passing a ReCaptcha test when registering"
+msgstr "Case à cocher pour activer le test ReCaptcha lors de l’enregistrement"
+
+#: src/Form/SettingsFieldset.php:152
+msgid "Skip terms agreement"
+msgstr "Ignorer l’acceptation des termes"
+
+#: src/Form/SettingsFieldset.php:164
+msgid "Pages not to redirect"
+msgstr "Pages à ne pas rediriger"
+
+#: src/Form/SettingsFieldset.php:165
+msgid ""
+"Allows to keep some pages available when terms are not yet agreed. Default "
+"pages are included (logout, terms page…). This is a regex, with \"~\" "
+"delimiter, checked against the end of the url."
+msgstr ""
+"Permet de garder certaines pages disponibles lorsque les termes n’ont pas "
+"été acceptés. Les pages par défaut sont incluses (déconnexion, page des "
+"termes…). C’est une chaîne regex, avec le délimiteur \"~\", appliqué sur la "
+"fin de l’url."
+
+#: src/Form/SettingsFieldset.php:177
+msgid "Force terms agreement"
+msgstr "Forcer l’acceptation des termes"
+
+#: src/Form/SettingsFieldset.php:178
+msgid "If unchecked, the user will be logged out if terms are not accepted."
+msgstr ""
+"Si décoché, l’utilisateur sera déconnecté s’il n’accepte pas les termes."
+
+#: src/Form/SettingsFieldset.php:192
+msgid "Default log in text"
+msgstr "Texte par défaut de la connexion"
+
+#: src/Form/SettingsFieldset.php:205
+msgid "Default register text"
+msgstr "Texte par défaut pour l’inscription"
+
+#: src/Form/SettingsFieldset.php:218
+msgid "Default dashboard label"
+msgstr "Intitulé par défaut du tableau de bord"
+
+#: src/Form/SettingsFieldset.php:231
+msgid "Default registration features"
+msgstr "Informations par défaut sur l’inscription"
+
+#: src/Form/SettingsFieldset.php:289
+msgid "Default subject of the email sent to confirm email"
+msgstr "Sujet par défaut du mail envoyé pour confirmer l’adresse mail"
+
+#: src/Form/SettingsFieldset.php:301
+msgid "Default email sent to confirm registration"
+msgstr "Mail par défaut envoyé pour confirmer l’inscription"
+
+#: src/Form/SettingsFieldset.php:320
+msgid ""
+"Default subject of the email sent to confirm registration after moderation"
+msgstr "Sujet par défaut du mail pour confirmer l’inscription après modération"
+
+#: src/Form/SettingsFieldset.php:332
+msgid "Default email sent to confirm registration after moderation"
+msgstr "Mail par défaut envoyé pour confirmer l’inscription après modération"
+
+#: src/Form/SettingsFieldset.php:350
+msgid "Default subject of email sent to update email"
+msgstr "Sujet par défaut du mail envoyé pour mettre à jour l’adresse mail"
+
+#: src/Form/SettingsFieldset.php:362
+msgid "Default email sent to update email"
+msgstr "Mail par défaut envoyé pour mettre à jour l’adresse mail"
+
+#: src/Form/SettingsFieldset.php:381
+msgid "Default message to confirm email on the page"
+msgstr "Message par défaut sur la page pour confirmer le mail"
+
+#: src/Form/SettingsFieldset.php:396
+msgid "Default message to confirm registration on the page"
+msgstr "Message par défaut pour confirmer l’inscription sur la page"
+
+#: src/Form/SettingsFieldset.php:410
+msgid "Default message to confirm registration and moderation on the page"
+msgstr ""
+"Le message par défaut pour confirmer l’inscription et la modération sur la "
+"page"
+
+#: src/Form/SettingsFieldset.php:425
+msgid "Default text for terms and conditions"
+msgstr "Texte par défaut pour les termes et conditions"
+
+#: src/Form/SettingsFieldset.php:426
+msgid ""
+"The text to display to accept conditions. When a page is set, use {link}"
+"text{/link} to wrap the link text."
+msgstr ""
+"Le texte à afficher pour accepter les conditions. Quand une page est "
+"définie, utiliser {link}texte{/link} pour ajouter le lien autour du texte."
+
+#: src/Form/SettingsFieldset.php:439
+msgid "Default page slug of the terms and conditions"
+msgstr "Chemin par défaut de la page des termes et conditions"
+
+#: src/Form/SettingsFieldset.php:452
+msgid "Default redirect page after login"
+msgstr "Page de redirection par défaut après connexion"
+
+#: src/Form/SettingsFieldset.php:466
+msgid "Append cas/sso login links to login page"
+msgstr "Ajouter les liens cas/sso sur la page de connexion"
+
+#: src/Form/SettingsFieldset.php:469
+msgid "Links"
+msgstr "Liens"
+
+#: src/Form/SettingsFieldset.php:470
+msgid "Buttons"
+msgstr "Boutons"
+
+#: src/Form/SettingsFieldset.php:472
+msgid "Select "
+msgstr "Menu déroulant "
+
+#: src/Form/SettingsFieldset.php:487
+msgid "Requires a site to register via api"
+msgstr "Nécessite un site pour s’inscrire via l’api"
+
+#: src/Form/SettingsFieldset.php:488
+msgid ""
+"If checked, a site id or slug will be required when registering via api. "
+"Note: when this setting is set, all previous users must be added to a site."
+msgstr ""
+"Si coché, l’id ou le chemin du site seront nécessaire pour s’inscrire via "
+"l’api. Note : quand ce paramètre est actif, tous les utilisateurs existants "
+"doivent être ajouté à un site."
+
+#: src/Form/SettingsFieldset.php:500
+msgid "Skip email validation on register"
+msgstr "Ignorer la validation du mail lors de l’inscription"
+
+#: src/Form/SettingsFieldset.php:501
+msgid ""
+"If checked, the user won’t have to validate his email, so he will be able to "
+"log in directly."
+msgstr ""
+"Si coché, l’utilisateur ne devra pas valider son mail et pourra donc se "
+"connecter directement."
+
+#: src/Form/SettingsFieldset.php:512
+msgid "Roles that can log in via api"
+msgstr "Rôles pouvant se connecter via l’api"
+
+#: src/Form/SettingsFieldset.php:513
+msgid "To allow full access via api increases risks of intrusion."
+msgstr "Autoriser les accès à tous via l’api augmente les risques d’intrusion."
+
+#: src/Form/SettingsFieldset.php:516
+msgid "All roles"
+msgstr "Tous les rôles"
+
+#: src/Form/SettingsFieldset.php:533
+msgid "Create a local session cookie for api"
+msgstr "Créer un cookie de session local pour l’api"
+
+#: src/Form/SettingsFieldset.php:534
+msgid ""
+"If checked, a session cookie will be created, so the user will be able to "
+"log in in Omeka from an other web app."
+msgstr ""
+"Si coché, un cookie de session sera créé et l’utilisateur pourra donc se "
+"connecter à Omeka à partir d’une autre application web."
+
+#: src/Form/SettingsFieldset.php:545
+msgid "Limit access to api to these domains (cors)"
+msgstr "Limiter l’accès à l’api pour ces domaines (cors)"
+
+#: src/Form/UserForm.php:110
+msgid "Current password (required to change it)"
+msgstr "Mot de passe actuel (nécessaire pour en changer)"
+
+#: src/Form/UserForm.php:160
+msgid "The display name must be 50 characters or fewer."
+msgstr "Le nom d’affichage doit contenir moins de 50 caractères."
+
+#: src/Form/UserForm.php:169
+msgid "The display name must contain only letters and numbers."
+msgstr ""
+"Le nom d’affichage doit contenir uniquement des lettres et des chiffres."
+
+#: src/Form/GuestLoginFieldset.php:18
+msgid "Display login form"
+msgstr "Affiche le formulaire de connexion"
+
+#: src/Form/GuestLoginFieldset.php:20
+msgid "Use site setttings"
+msgstr "Utiliser les paramètres du site"
+
+#: src/Form/GuestLoginFieldset.php:33
+msgid "Disable trigger"
+msgstr "Désactiver le déclencheur"
+
+#: src/Controller/SiteAdmin/IndexController.php:46
+msgid "Default page for account"
+msgstr "Page du compte par défaut"
+
+#: src/Controller/SiteAdmin/IndexController.php:49
+#: src/Controller/SiteAdmin/IndexController.php:60
+msgid "Classical board (pages of modules)"
+msgstr "Tableau de bord classique (page des modules)"
+
+#: src/Controller/SiteAdmin/IndexController.php:50
+msgid "Guest board (this menu)"
+msgstr "Accueil Invité (ce menu)"
+
+#: src/Controller/SiteAdmin/IndexController.php:51
+msgid "Selections"
+msgstr "Sélections"
+
+#: src/Controller/SiteAdmin/IndexController.php:52
+msgid "Search history"
+msgstr "Historique de recherche"
+
+#: src/Controller/SiteAdmin/IndexController.php:53
+msgid "Comments"
+msgstr "Commentaires"
+
+#: src/Controller/TraitGuestController.php:94
+#: src/Site/BlockLayout/Register.php:148
+msgid "The role {role} is not valid. Role \"guest\" is used instead."
+msgstr ""
+"Le rôle {role} est incorrect. Le rôle « invité » est utilisé à la place."
+
+#: src/Controller/TraitGuestController.php:100
+#: src/Site/BlockLayout/Register.php:154
+msgid ""
+"The role {role} is an admin role and cannot be used for registering. Role "
+"\"guest\" is used instead."
+msgstr ""
+"Le rôle {role} est un rôle admin et ne peut pas être utilisé pour "
+"l’inscription. Le rôle « invité » est utilisé à la place."
+
+#: src/Controller/TraitGuestController.php:256
+msgid "Missing site."
+msgstr "Site manquant."
+
+#: src/Controller/TraitGuestController.php:299
+msgid ""
+"It is currently not possible to send a token for a private site. Set option "
+"to skip email validation."
+msgstr ""
+"Il n’est actuellement pas possible d’envoyer un jeton pour un site privé. "
+"Activez l’option pour ignorer la validation par mail."
+
+#: src/Controller/TraitGuestController.php:345
+msgid "[No subject]"
+msgstr "[Pas de sujet]"
+
+#: src/Controller/TraitGuestController.php:346
+msgid "[No message]"
+msgstr "[Pas de message]"
+
+#: src/Controller/TraitGuestController.php:619
+#: src/Controller/GuestApiController.php:509
+#: src/Controller/ApiController.php:606
+#: src/Controller/Site/AnonymousController.php:347
+msgid "An error occurred after creation of the guest user: {exception}"
+msgstr ""
+"Une erreur est survenue après la création de l’utilisateur : {exception}"
+
+#: src/Controller/TraitGuestController.php:729
 msgid "A new user is registering: {user_email} ({url})."
 msgstr "Un nouvel utilisateur s’est inscrit : {user_email} ({url})."
 
-#: src/Controller/Site/AnonymousController.php:277
-msgid "An error occurred when the notification email was sent."
-msgstr "Une erreur est survenue lorsque le mail a été envoyé."
+#: src/Controller/GuestApiController.php:191
+msgid "Role \"{role}\" is not allowed to log in via api."
+msgstr "Le rôle « {role} » n’est pas autorisé à se connecter via l’api."
 
-#: src/Controller/Site/AnonymousController.php:329
+#: src/Controller/GuestApiController.php:722
+#: src/Controller/ApiController.php:786
+msgid "User token for {site_title}"
+msgstr "Jeton utilisateur pour {site_title}"
+
+#: src/Controller/GuestApiController.php:725
+#: src/Controller/ApiController.php:789
+msgid ""
+"Greetings!\n"
+"\n"
+"To reset your password on {site_title}, fill this token in the app: "
+"{token}.\n"
+"\n"
+"Your activation link will expire on {date}."
+msgstr ""
+"Bonjour !\n"
+"\n"
+"Pour réinitialiser votre mot de passe sur {site_title}, saisissez ce code "
+"dans l’app : {token}.\n"
+"\n"
+"Le lien d’activation expire le {date}."
+
+#: src/Controller/GuestApiController.php:1053
+#: src/Controller/ApiController.php:1095
+msgid "\"{email}\" is not an email."
+msgstr "« {email} » n’est pas un mail."
+
+#: src/Controller/GuestApiController.php:1076
+#: src/Controller/ApiController.php:1120
+msgid ""
+"User #{user_id} wants to change email from \"{email}\" to \"{email_2}\", "
+"used by user #{user_id_2}."
+msgstr ""
+"L’utilisateur #{user_id} souhaite changer son mail de « {email} » à "
+"« {email_2} », utilisé par l’utilisateur #{user_id_2}."
+
+#: src/Controller/GuestApiController.php:1080
+#: src/Controller/GuestApiController.php:1101
+#: src/Controller/ApiController.php:1125 src/Controller/ApiController.php:1146
+msgid "The email \"{email}\" is not yours."
+msgstr "Le mail « {email} » n’est pas le votre."
+
+#: src/Controller/GuestApiController.php:1097
+#: src/Controller/ApiController.php:1141
+msgid ""
+"User #{user_id} wants to change email from \"{email}\" to \"{email_2}\", "
+"used by user #{user_id_2} (second check)."
+msgstr ""
+"L’utilisateur #{user_id} souhaite changer son mail de « {email} » à "
+"« {email_2} », utilisé par l’utilisateur #{user_id_2} (seconde vérification)."
+
+#: src/Controller/GuestApiController.php:1119
+#: src/Controller/ApiController.php:1163
+msgid "[GuestApi] An error occurred when the email was sent."
+msgstr "[GuestApi] Une erreur est survenue lorsque le mail a été envoyé."
+
+#: src/Controller/ApiController.php:301
+msgid "Role \"{role}\" is not allowed to login via api."
+msgstr "Le rôle « {role} » n’est pas autorisé à se connecter via l’api."
+
+#: src/Controller/Site/AnonymousController.php:202
+#: src/Site/BlockLayout/Login.php:275
+msgid "A new code was resent."
+msgstr "Un nouveau code a été renvoyé."
+
+#: src/Controller/Site/AnonymousController.php:203
+#: src/Site/BlockLayout/Login.php:276
+msgid "Unable to send email."
+msgstr "Impossible d’envoyer le mail."
+
+#: src/Controller/Site/AnonymousController.php:254
+msgid "A password must be set."
+msgstr "Un mot de passe doit être indiqué."
+
+#: src/Controller/Site/AnonymousController.php:354
+msgid "Validation error during creation of guest user: {exception}"
+msgstr ""
+"Une erreur de validation est survenue lors de la création de l’utilisateur : "
+"{exception}"
+
+#: src/Controller/Site/AnonymousController.php:357
+msgid "Validation error during creation of user. Please check your input."
+msgstr ""
+"Erreur inconnue lors de la création de l’utilisateur. Merci de vérifier vos "
+"données."
+
+#: src/Controller/Site/AnonymousController.php:361
+msgid "Unexpected error during creation of guest user: {exception}"
+msgstr ""
+"Une erreur inconnue est survenue lors de la création de l’utilisateur : "
+"{exception}"
+
+#: src/Controller/Site/AnonymousController.php:401
+#: src/Controller/Site/GuestController.php:283
+msgid "[Guest] An error occurred when the email was sent."
+msgstr "[Guest} Une erreur est survenue lorsque le mail a été envoyé."
+
+#: src/Controller/Site/AnonymousController.php:446
 msgid ""
 "Thanks for joining {site_title}! You can now log in using the password you "
 "chose."
@@ -745,7 +1433,7 @@ msgstr ""
 "Merci d’avoir rejoint {site_title} ! Vous pouvez désormais vous identifier "
 "avec votre mot de passe."
 
-#: src/Controller/Site/AnonymousController.php:339
+#: src/Controller/Site/AnonymousController.php:454
 msgid ""
 "Thanks for joining {site_title}! Your registration is under moderation. See "
 "you soon!"
@@ -753,92 +1441,137 @@ msgstr ""
 "Merci d’avoir rejoint {site_title} ! Votre inscription est en cours de "
 "modération. À bientôt !"
 
-#: src/Controller/Site/AnonymousController.php:365
+#: src/Controller/Site/AnonymousController.php:482
 msgid "Invalid token: your email was not confirmed for {site_title}."
 msgstr "Jeton invalide : votre mail n’a pas été confirmé pour le {site_title}."
 
-#: src/Controller/Site/AnonymousController.php:366
+#: src/Controller/Site/AnonymousController.php:483
 msgid "site_title"
 msgstr "site_title"
 
-#: src/Controller/Site/AnonymousController.php:522
-msgid "Email or password invalid"
-msgstr "Email ou mot de passe invalide"
+#: src/Controller/Site/AnonymousController.php:519
+msgid ""
+"A new user is registering and has confirmed email: {user_email} ({url})."
+msgstr ""
+"Un nouvel utilisateur s’est inscrit et a confirmé son mail : {user_email} "
+"({url})."
 
-#: src/Controller/Site/AnonymousController.php:523
-msgid "User name, email, or password is invalid"
-msgstr "Nom utilisateur, mail ou mot de passe invalide"
+#: src/Controller/Site/AnonymousController.php:527
+msgid "An error occurred when the notification email was sent."
+msgstr "Une erreur est survenue lorsque le mail a été envoyé."
 
-#: src/Controller/Site/AbstractGuestController.php:192
-msgid "[No subject]"
-msgstr "[Pas de sujet]"
+#: src/Controller/Site/AnonymousController.php:529
+msgid "[Guest] An error occurred when the notification email was sent."
+msgstr ""
+"[Guest] Une erreur est survenue lorsque le mail de notification a été envoyé."
 
-#: src/Controller/Site/AbstractGuestController.php:193
-msgid "[No message]"
-msgstr "[Pas de message]"
+#: src/Controller/Site/AnonymousController.php:772
+msgid "Value is required and can't be empty"
+msgstr "La valeur est demandée et ne peut pas être vide"
 
-#: src/Site/Navigation/Link/Register.php:12
-msgid "Guest Register"
-msgstr "Inscription Invité"
+#: src/Controller/Site/GuestController.php:170
+msgid "Password invalid"
+msgstr "Mot de passe incorrect"
 
-#: src/Site/Navigation/Link/Register.php:23
-#: src/Site/Navigation/Link/Logout.php:23 src/Site/Navigation/Link/Login.php:23
-#, php-format
-msgid "Invalid navigation: link without label (%s)"
-msgstr "Navigation invalide : lien sans libellé (%s)"
+#: src/Controller/Site/GuestController.php:185
+msgid "Your modifications have been saved."
+msgstr "Vos modifications ont été enregistrées."
 
-#: src/Site/Navigation/Link/Logout.php:12
-msgid "Guest Logout"
-msgstr "Déconnexion (Guest)"
+#: src/Controller/Site/GuestController.php:241
+msgid "Email invalid"
+msgstr "Email invalide"
 
-#: src/Site/Navigation/Link/LoginBoard.php:12
-msgid "Guest Login / My board"
-msgstr "Connexion (Guest) / Mon tableau de bord"
+#: src/Controller/Site/GuestController.php:267
+msgid "The email \"{user_email}\" is not yours."
+msgstr "Le mail « {user_email} » n’est pas le votre."
 
-#: src/Site/Navigation/Link/LoginBoard.php:23
-#: src/Site/Navigation/Link/LoginBoard.php:27
-msgid "Invalid navigation: login link missing label"
-msgstr "Navigation invalide : manque libellé du lien de connexion"
+#: src/Controller/Site/GuestController.php:288
+msgid "Check your email \"{user_email}\" to confirm the change."
+msgstr "Vérifiez votre mail « {user_email} » pour confirmer le changement."
 
-#: src/Site/Navigation/Link/LoginBoard.php:41
+#: src/Controller/Site/GuestController.php:306
+msgid "You already agreed the terms and conditions."
+msgstr "Vous avez déjà accepté les termes et conditions."
+
+#: src/Controller/Site/GuestController.php:352
+msgid "Form invalid"
+msgstr "Formulaire invalide"
+
+#: src/Controller/Site/GuestController.php:362
+msgid ""
+"The access to this website requires you accept the current terms and "
+"conditions."
+msgstr ""
+"L’accès au site web nécessite d’accepter les termes et conditions actuelles."
+
+#: src/Controller/Site/GuestController.php:369
+msgid "Thanks for accepting the terms and conditions."
+msgstr "Merci d’avoir accepté les termes et conditions."
+
+#: src/Site/Navigation/Link/Login.php:13
+msgid "Guest: Log in"
+msgstr "Invité : Connexion"
+
+#: src/Site/Navigation/Link/Logout.php:13
+msgid "Guest: Log out"
+msgstr "Invité : Déconnexion"
+
+#: src/Site/Navigation/Link/LoginLogout.php:13
+msgid "Guest: Log in / Log out"
+msgstr "Invité : Connexion/Déconnexion"
+
+#: src/Site/Navigation/Link/LoginBoard.php:13
+msgid "Guest: Log in / My board"
+msgstr "Invité : Connexion / Mon tableau de bord"
+
+#: src/Site/Navigation/Link/LoginBoard.php:34
 msgid "My board"
 msgstr "Mon tableau de bord"
 
-#: src/Site/Navigation/Link/Login.php:12
-msgid "Guest Login"
-msgstr "Connexion Invité"
+#: src/Site/Navigation/Link/Register.php:13
+#: src/Site/BlockLayout/Register.php:75
+msgid "Guest: Register"
+msgstr "Invité : Inscription"
 
-#: src/Mvc/Controller/Plugin/SendEmail.php:51
-msgid "Email not sent: the subject is missing."
-msgstr "Mail non envoyé : pas de sujet."
+#: src/Site/BlockLayout/Login.php:77
+msgid "Guest: Login"
+msgstr "Invité : Connexion"
 
-#: src/Mvc/Controller/Plugin/SendEmail.php:57
-#: src/Mvc/Controller/Plugin/SendEmail.php:63
-msgid "subject"
-msgstr "sujet"
+#: src/Site/BlockLayout/ForgotPassword.php:43
+msgid "Guest: Forgot password"
+msgstr "Invité : Mot de passe oublié"
 
-#: src/Mvc/Controller/Plugin/SendEmail.php:119
-msgid "A mail was sent to {user_email} with subject: {subject}"
-msgstr "Un mail a été envoyé à {user_email} avec le sujet : {subject}"
+#: src/Site/BlockLayout/ForgotPassword.php:72
+msgid "You cannot change your password here."
+msgstr "Vous ne pouvez pas changer le mot de passe ici."
 
-#: src/Authentication/Adapter/PasswordAdapter.php:24
-msgid "User not found."
-msgstr "Utilisateur non trouvé."
+#: config/module.config.php:276
+msgid "Guests"
+msgstr "Invités"
 
-#: src/Authentication/Adapter/PasswordAdapter.php:33
-msgid "Your account has not been confirmed: check your email."
-msgstr ""
-"Votre mail n’a pas encore été confirmé : veuillez vérifier votre courrier."
+#: config/module.config.php:289
+msgid "Navigation Guest"
+msgstr "Navigation Invité"
 
-#: src/Authentication/Adapter/PasswordAdapter.php:41
-msgid "Invalid password."
-msgstr "Mot de passe incorrect."
-
-#: config/module.config.php:160 config/module.config.php:190
+#: config/module.config.php:335 config/module.config.php:408
 msgid "My dashboard"
 msgstr "Mon tableau de bord"
 
-#: config/module.config.php:166 config/module.config.php:196
+#: config/module.config.php:342 config/module.config.php:415
+msgid ""
+"<p>Hi,</p>\n"
+"<p>A new user, {user_name}, is registering on <a href=\"{site_url}"
+"\">{site_title}</a> ({main_title}).</p>\n"
+"<p>You may moderate this email: {user_email}.</p>\n"
+"<p>This is an automatic message.</p>"
+msgstr ""
+"<p>Bonjour,</p>\n"
+"<p>Un nouvel utilisateur, {user_name}, s’est inscrit sur <a href=\"{site_url}"
+"\">{site_title}</a> ({main_title}).</p>\n"
+"<p>Vous pouvez modérer cet email : {user_email}</p>\n"
+"<p>Ceci est un message automatique.</p>"
+
+#: config/module.config.php:350 config/module.config.php:423
 msgid ""
 "<p>Hi {user_name},</p>\n"
 "<p>You have registered for an account on <a href=\"{site_url}\">{site_title}"
@@ -849,46 +1582,268 @@ msgid ""
 "disregard this email.</p>"
 msgstr ""
 "<p>Bonjour {user_name},</p>\n"
-"<p>Vous vous êtes enregistré pour un compte sur <a "
-"href=\"{site_url}\">{site_title}</a> ({main_title}).</p>\n"
+"<p>Vous vous êtes enregistré pour un compte sur <a href=\"{site_url}"
+"\">{site_title}</a> ({main_title}).</p>\n"
 "<p>Merci de confirmer votre enregistrement en suivant ce lien : <a "
 "href=\"{token_url}\"> {token_url}</a></p>\n"
 "<p>Si vous n’avez pas demandé de rejoindre {main_title} / {site_title}, "
 "merci d’ignorer ce message.</p>"
 
-#: config/module.config.php:171 config/module.config.php:201
+#: config/module.config.php:358 config/module.config.php:431
 msgid ""
 "<p>Hi {user_name},</p>\n"
 "<p>We are happy to open your account on <a href=\"{site_url}\">{site_title}</"
 "a> ({main_title}).</p>\n"
-"<p>You can now login and discover the site.</p>"
+"<p>Please confirm your email by following this link: <a href=\"{token_url}"
+"\">{token_url}</a>.</p>\n"
+"<p>You can now log in and discover the site.</p>"
 msgstr ""
 "<p>Bonjour {user_name},</p>\n"
-"<p>Nous sommes heureux d’ouvrir votre compte sur <a "
-"href=\"{site_url}\">{site_title}</a> ({main_title}).</p>\n"
-"<p>Vous pouvez maintenant vous connecter et découvrir le site.</p>"
+"<p>Nous sommes heureux d’ouvrir votre compte sur <a href=\"{site_url}"
+"\">{site_title}</a> ({main_title}).</p>\n"
+"<p>Merci de confirmer ce mail en suivant ce lien : <a href=\"{token_url}"
+"\">{token_url}</a>.</p>\n"
+"<p>Vous pouvez désormais vous connecter et explorer le site.</p>"
 
-#: config/module.config.php:175 config/module.config.php:205
+#: config/module.config.php:366 config/module.config.php:439
 msgid ""
 "<p>Hi {user_name},</p>\n"
 "<p>You have requested to update email on <a href=\"{site_url}\">{site_title}"
 "</a> ({main_title}).</p>\n"
-"<p>Please confirm your email by following this link: <a "
-"href=\"{token_url}\">{token_url}</a>.</p>\n"
+"<p>Please confirm your email by following this link: <a href=\"{token_url}"
+"\">{token_url}</a>.</p>\n"
 "<p>If you did not request to update your email on {main_title}, please "
 "disregard this email.</p>"
 msgstr ""
 "<p>Bonjour {user_name},</p>\n"
 "<p>Vous avez demander une mise à jour de votre adresse mail sur <a "
 "href=\"{site_url}\">{site_title}</a> ({main_title}).</p>\n"
-"<p>Merci de confirmer ce mail en suivant ce lien : <a "
-"href=\"{token_url}\">{token_url}</a>.</p>\n"
+"<p>Merci de confirmer ce mail en suivant ce lien : <a href=\"{token_url}"
+"\">{token_url}</a>.</p>\n"
 "<p>Si vous n’avez pas demandé à mettre à jour votre mail sur {main_title}, "
 "merci d’ignorer ce message.</p>"
 
-#: config/module.config.php:182 config/module.config.php:212
-msgid "I agree the terms and conditions."
-msgstr "J’accepte les termes et conditions."
+#~ msgid "advanced-search"
+#~ msgstr "advanced-search"
+
+#~ msgid "This dialog requires module Two-Factor Authentication."
+#~ msgstr "Ce dialogue nécessite le module Authentification à deux facteurs."
+
+#~ msgid "[Guest] Site #{site_slug} is not available."
+#~ msgstr "[Invité] Le site #{site_slug} est indisponible."
+
+#, php-format
+#~ msgid "The terms and conditions can be read %shere%s."
+#~ msgstr "Les termes et les conditions peuvent être consultés %sici%s."
+
+#~ msgid "User not found."
+#~ msgstr "Utilisateur non trouvé."
+
+#~ msgid "Invalid password."
+#~ msgstr "Mot de passe incorrect."
+
+#~ msgid ""
+#~ "Guest Api: an app uses \"user-settings\" instead of \"o:settings\" when "
+#~ "registering a user."
+#~ msgstr ""
+#~ "Guest Api : une application utilise « user-settings » au lieu de "
+#~ "« o:settings » lors de l’inscription d’un utilisateur."
+
+#~ msgid "user-settings"
+#~ msgstr "user-settings"
+
+#~ msgid "password"
+#~ msgstr "mot de passe"
+
+#~ msgid "Display form"
+#~ msgstr "Afficher le formulaire"
+
+#~ msgid "placeholder"
+#~ msgstr "joker"
+
+#, fuzzy
+#~| msgid "Notify registrations by email"
+#~ msgid "guest_message_notify_registration_email"
+#~ msgstr "Notifier les enregistrements par email"
+
+#, fuzzy
+#~| msgid "Default message to confirm registration on the page"
+#~ msgid "guest_message_confirm_email"
+#~ msgstr "Message par défaut pour confirmer l’inscription sur la page"
+
+#, fuzzy
+#~| msgid "Default message to confirm registration on the page"
+#~ msgid "guest_message_confirm_registration_email"
+#~ msgstr "Message par défaut pour confirmer l’inscription sur la page"
+
+#, fuzzy
+#~| msgid "Notify registrations by email"
+#~ msgid "guest_message_update_email"
+#~ msgstr "Notifier les enregistrements par email"
+
+#~ msgid "This module requires the module \"{module}\"."
+#~ msgstr "Ce module requiert le module « {module} »."
+
+#~ msgid "This module requires modules \"{modules}\"."
+#~ msgstr "Ce module requiert les modules \"{modules}\"."
+
+#~ msgid "This module has resources that cannot be installed."
+#~ msgstr "Ce module a des ressources qui ne peuvent pas être installées."
+
+#~ msgid ""
+#~ "This module cannot install its tables, because they exist already. Try to "
+#~ "remove them first."
+#~ msgstr ""
+#~ "Ce module ne peut pas installer ses tables car elles existent déjà. "
+#~ "Essayez de les supprimer manuellement."
+
+#, php-format
+#~ msgid "Invalid navigation: link without label (%s)"
+#~ msgstr "Navigation invalide : lien sans libellé (%s)"
+
+#~ msgid "Invalid navigation: log in link missing label"
+#~ msgstr "Navigation invalide : manque libellé du lien de connexion"
+
+#~ msgid "Invalid navigation: log out link missing label"
+#~ msgstr "Navigation invalide : manque libellé du lien de déconnexion"
+
+#~ msgid "Invalid navigation: user board missing label"
+#~ msgstr "Navigation invalide : manque libellé du compte utilisateur"
+
+#~ msgid "Forgot Password"
+#~ msgstr "Mot de passe oublié"
+
+#~ msgid "Successfully logged  out."
+#~ msgstr "Déconnecté avec succès."
+
+#~ msgid ""
+#~ "'<p>Hi {user_name},</p>\n"
+#~ "<p>You have requested to update email on <a href=\"{site_url}"
+#~ "\">{site_title}</a> ({main_title}).</p>\n"
+#~ "<p>Please confirm your email by following this link: <a href=\"{token_url}"
+#~ "\">{token_url}</a>.</p>\n"
+#~ "<p>If you did not request to update your email on {main_title}, please "
+#~ "disregard this email.</p>"
+#~ msgstr ""
+#~ "<p>Bonjour {user_name},</p>\n"
+#~ "<p>Vous avez demandé une mise à jour de votre adresse mail sur <a "
+#~ "href=\"{site_url}\">{site_title}</a> ({main_title}).</p>\n"
+#~ "<p>Merci de confirmer ce mail en suivant ce lien : <a href=\"{token_url}"
+#~ "\">{token_url}</a>.</p>\n"
+#~ "<p>Si vous n’avez pas demandé à mettre à jour votre mail sur "
+#~ "{main_title}, merci d’ignorer ce message.</p>"
+
+#~ msgid "Login"
+#~ msgstr "Identifiez-vous"
+
+#~ msgid "Email not sent: the subject is missing."
+#~ msgstr "Mail non envoyé : pas de sujet."
+
+#~ msgid "Email not sent: content is missing (subject: {subject})."
+#~ msgstr "Mail non envoyé : pas de contenu (sujet : {subject})."
+
+#~ msgid "Email not sent: no recipient (subject: {subject})."
+#~ msgstr "Mail non envoyé : pas de destinataire (sujet {subject})."
+
+#~ msgid "A mail was sent to {user_emails} with subject: {subject}"
+#~ msgstr "Un mail a été envoyé à {user_emails} avec le sujet : {subject}"
+
+#~ msgid ""
+#~ "'Hi {user_name},\n"
+#~ "We are happy to open your account on {main_title} / {site_title} "
+#~ "({site_url}).\n"
+#~ "You can now login and discover the site."
+#~ msgstr ""
+#~ "Bonjour {user_name},\n"
+#~ "Nous sommes heureux d’ouvrir votre compte sur {main_title} / {site_title} "
+#~ "({site_url}).\n"
+#~ "Vous pouvez maintenant vous connecter et découvrir le site."
+
+#~ msgid "Check your input for invalid data."
+#~ msgstr "Vérifiez votre saisie ou des données incorrectes."
+
+#~ msgid "An internal error has occurred."
+#~ msgstr "Une erreur interne s’est produite."
+
+#, php-format
+#~ msgid "The status \"%s\" is not supported by jSend."
+#~ msgstr "Le statut « %s » n’est pas pris en charge par jSend."
+
+#~ msgid ""
+#~ "Guest: an app uses \"user-settings\" instead of \"o:settings\" when "
+#~ "registering a user."
+#~ msgstr ""
+#~ "Guest : une application utilise « user-settings » au lieu de "
+#~ "« o:settings » lors de l’inscription d’un utilisateur."
+
+#~ msgid "Validate email set by api"
+#~ msgstr "Valider le mail indiqué par l’api"
+
+#~ msgid "Select the default page"
+#~ msgstr "Choisir la page par défaut"
+
+#~ msgid "Guest register"
+#~ msgstr "Inscription Invité"
+
+#~ msgid ""
+#~ "Your account seems to have an error. Contact your administrator to login."
+#~ msgstr ""
+#~ "Votre compte semble avoir une erreur. Contactez votre administrateur pour "
+#~ "vous connecter."
+
+#~ msgid "Process task above"
+#~ msgstr "Lancer la tâche ci-dessus"
+
+#~ msgid "Process"
+#~ msgstr "Traitement"
+
+#, php-format
+#~ msgid "An error occurred after creation of the guest user: %s"
+#~ msgstr "Une erreur est survenue après la création de l’utilisateur : %s"
+
+#~ msgid ""
+#~ "This module cannot be used at the same time as module GuestUser for "
+#~ "versions lower than 3.3.5. So it should be upgraded first, or disabled "
+#~ "(directly or in table \"module\" of the database). When ready, the users "
+#~ "and settings will be upgraded for all versions."
+#~ msgstr ""
+#~ "Ce module ne peut pas être utilisé en même temps que le module GuestUser "
+#~ "pour une version inférieure à 3.3.5. Ce dernier doit donc être mis à jour "
+#~ "d’abord, ou désactivé. Ensuite, les utilisateurs et les paramètres "
+#~ "pourront être à mis à niveau pour toutes les versions."
+
+#, php-format
+#~ msgid "The module removed tables \"%s\" from a previous broken install."
+#~ msgstr ""
+#~ "Le module a supprimé les tables « %s » depuis une installation échouée."
+
+#, php-format
+#~ msgid ""
+#~ "The module \"%s\" was automatically deactivated because the dependencies "
+#~ "are unavailable."
+#~ msgstr ""
+#~ "Le module \"%s\" a été automatiquement désactivé car ses dépendances ne "
+#~ "sont plus disponibles."
+
+#~ msgid ""
+#~ "The module GuestUser is installed. Users and settings from this module "
+#~ "are upgraded."
+#~ msgstr ""
+#~ "Le module GuestUser est installé. Les utilisateurs et les paramètres de "
+#~ "ce module sont mis à niveau."
+
+#, php-format
+#~ msgid ""
+#~ "To upgrade customized templates from module GuestUser, see %sreadme%s."
+#~ msgstr ""
+#~ "Pour mettre à niveau les gabarits du module GuestUser, consulter le "
+#~ "%sreadme%s."
+
+#~ msgid "subject"
+#~ msgstr "sujet"
+
+#~ msgid "user_email"
+#~ msgstr "user_email"
 
 #~ msgid "default"
 #~ msgstr "défaut"
@@ -904,9 +1859,6 @@ msgstr "J’accepte les termes et conditions."
 
 #~ msgid "The message has no content."
 #~ msgstr "Le message n’a pas de contenu."
-
-#~ msgid "Notify registrations by email"
-#~ msgstr "Notifier les enregistrements par email"
 
 #~ msgid "Your account is now under moderation for opening."
 #~ msgstr ""
@@ -1014,9 +1966,3 @@ msgstr "J’accepte les termes et conditions."
 #~ msgid "You have been logged out, but can continue browsing the site."
 #~ msgstr ""
 #~ "Vous avez été déconnecté, mais vous pouvez toujours parcourir ce site"
-
-#~ msgid "Passwords do not match!"
-#~ msgstr "Les mots de passe ne correspondent pas !"
-
-#~ msgid "Update Account"
-#~ msgstr "Actualiser le compte"

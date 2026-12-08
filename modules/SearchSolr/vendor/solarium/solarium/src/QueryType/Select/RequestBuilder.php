@@ -10,7 +10,6 @@
 namespace Solarium\QueryType\Select;
 
 use Solarium\Core\Client\Request;
-use Solarium\Core\Query\AbstractQuery;
 use Solarium\Core\Query\AbstractRequestBuilder as BaseRequestBuilder;
 use Solarium\Core\Query\QueryInterface;
 use Solarium\QueryType\Select\Query\Query as SelectQuery;
@@ -27,21 +26,32 @@ class RequestBuilder extends BaseRequestBuilder
      *
      * @return Request
      */
-    public function build(AbstractQuery $query): Request
+    public function build(QueryInterface|SelectQuery $query): Request
     {
         $request = parent::build($query);
 
         // add basic params to request
         $request->addParam(
             'q',
-            sprintf('%s%s', $query->getLocalParameters()->render(), $query->getQuery())
+            $this->renderLocalParams(
+                $query->getQuery(),
+                $query->getLocalParameters()->getParameters()
+            )
         );
         $request->addParam('start', $query->getStart());
         $request->addParam('rows', $query->getRows());
+        $request->addParam('canCancel', $query->getCanCancel());
+        $request->addParam('queryUUID', $query->getQueryUUID());
         $request->addParam('fl', implode(',', $query->getFields()));
         $request->addParam('q.op', $query->getQueryDefaultOperator());
         $request->addParam('df', $query->getQueryDefaultField());
-        $request->addParam('cursorMark', $query->getCursormark());
+        $request->addParam('partialResults', $query->getPartialResults());
+        $request->addParam('timeAllowed', $query->getTimeAllowed());
+        $request->addParam('cpuAllowed', $query->getCpuAllowed());
+        $request->addParam('memAllowed', $query->getMemAllowed());
+        $request->addParam('segmentTerminateEarly', $query->getSegmentTerminateEarly());
+        $request->addParam('multiThreaded', $query->getMultiThreaded());
+        $request->addParam('cursorMark', $query->getCursorMark());
         $request->addParam('sow', $query->getSplitOnWhitespace());
 
         // add sort fields to request
@@ -57,7 +67,10 @@ class RequestBuilder extends BaseRequestBuilder
         $filterQueries = $query->getFilterQueries();
         if (0 !== \count($filterQueries)) {
             foreach ($filterQueries as $filterQuery) {
-                $fq = sprintf('%s%s', $filterQuery->getLocalParameters()->render(), $filterQuery->getQuery());
+                $fq = $this->renderLocalParams(
+                    $filterQuery->getQuery(),
+                    $filterQuery->getLocalParameters()->getParameters()
+                );
 
                 $request->addParam('fq', $fq);
             }

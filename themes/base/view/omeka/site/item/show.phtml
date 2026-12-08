@@ -1,5 +1,4 @@
 <?php
-
 use Omeka\Entity\User;
 
 $translate = $this->plugin('translate');
@@ -973,31 +972,14 @@ $pdf= "";
 <?php
 $page = $this->params()->fromQuery('page', 1);
 $property = $this->params()->fromQuery('property');
-$subjectValues = $item->displaySubjectValues($page, 25, $property);
+//$subjectValues = $item->displaySubjectValues($page, 25, $property);
 ?>
 
 <?php $this->trigger('view.show.after'); ?>
 <script>
   $(document).ready(function() {
 
-    $(".expand").each(function(index, element) {
-      if (jQuery(this).next(".hidden-content").is(':empty')) {
-        jQuery(this).remove();
-      }
-    });
-
-    jQuery(".expand").click(function() {
-      jQuery(this).next(".hidden-content", this).toggle();
-      $(this).html(function(i, text) {
-        return text === '<i class="fa fa-chevron-down" aria-hidden="true"></i>' ? "<i class='fa fa-chevron-up'></i>" : "<i class='fa fa-chevron-down'></i>";
-      })
-      return false;
-    });
-
-    jQuery(".extra-button").click(function(e) {
-      e.preventDefault();
-      jQuery(".extra").toggle();
-    });
+   
 
     $(".copy").click(function(e) {
       var text = $('span:first', this).text();
@@ -1135,6 +1117,5 @@ $subjectValues = $item->displaySubjectValues($page, 25, $property);
         }
       });
     });
-
   });
 </script>

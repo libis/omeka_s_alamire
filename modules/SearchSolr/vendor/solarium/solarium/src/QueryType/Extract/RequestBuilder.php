@@ -10,7 +10,6 @@
 namespace Solarium\QueryType\Extract;
 
 use Solarium\Core\Client\Request;
-use Solarium\Core\Query\AbstractQuery;
 use Solarium\Core\Query\AbstractRequestBuilder as BaseRequestBuilder;
 use Solarium\Core\Query\QueryInterface;
 use Solarium\Exception\RuntimeException;
@@ -23,16 +22,15 @@ class RequestBuilder extends BaseRequestBuilder
     /**
      * Build the request.
      *
-     * @param Query|QueryInterface $query
+     * @param QueryInterface|Query $query
      *
      * @throws RuntimeException
      *
      * @return Request
      */
-    public function build(AbstractQuery $query): Request
+    public function build(QueryInterface|Query $query): Request
     {
         $request = parent::build($query);
-        $request->setMethod(Request::METHOD_POST);
 
         // add common options to request
         $request->addParam('commit', $query->getCommit());
@@ -42,6 +40,7 @@ class RequestBuilder extends BaseRequestBuilder
         $request->addParam('lowernames', $query->getLowernames());
         $request->addParam('defaultField', $query->getDefaultField());
         $request->addParam('extractOnly', $query->getExtractOnly());
+        $request->addParam('extractFormat', $query->getExtractFormat());
 
         foreach ($query->getFieldMappings() as $fromField => $toField) {
             $request->addParam('fmap.'.$fromField, $toField);
@@ -49,7 +48,9 @@ class RequestBuilder extends BaseRequestBuilder
 
         // add document settings to request
         /** @var \Solarium\QueryType\Update\Query\Document $doc */
-        if (null !== ($doc = $query->getDocument())) {
+        $doc = $query->getDocument();
+        if (null !== $doc) {
+            // @phpstan-ignore-next-line we're calling a deprecated method on purpose
             if (null !== $doc->getBoost()) {
                 throw new RuntimeException('Extract does not support document-level boosts, use field boosts instead.');
             }
@@ -73,15 +74,31 @@ class RequestBuilder extends BaseRequestBuilder
 
         // add file to request
         $file = $query->getFile();
-        if (preg_match('/^(http|https):\/\/(.+)/i', $file)) {
+        if (\is_string($file) && preg_match('/^(http|https):\/\/(.+)/i', $file)) {
+            $query->setResourceName($file);
+
             $request->addParam('stream.url', $file);
             $request->setMethod(Request::METHOD_GET);
-        } elseif (is_readable($file)) {
+        } elseif (\is_resource($file) || is_readable($file)) {
+            if (\is_resource($file)) {
+                $meta = stream_get_meta_data($file);
+                $resourceName = basename($meta['uri'] ?? $meta['stream_type']);
+            } else {
+                $resourceName = basename($file);
+            }
+
+            $query->setResourceName($resourceName);
+
+            if (0 !== strcasecmp('UTF-8', $charset = $request->getParam('ie') ?? 'UTF-8')) {
+                $resourceName = iconv('UTF-8', $charset, $resourceName);
+            }
+
             $request->setFileUpload($file);
-            $request->addParam('resource.name', basename($query->getFile()));
-            $request->addHeader('Content-Type: multipart/form-data; boundary='.$request->getHash());
+            $request->addParam('resource.name', $resourceName);
+            $request->setMethod(Request::METHOD_POST);
+            $request->setContentType(Request::CONTENT_TYPE_MULTIPART_FORM_DATA, ['boundary' => $request->getHash()]);
         } else {
-            throw new RuntimeException('Extract query file path/url invalid or not available');
+            throw new RuntimeException(sprintf('Extract query file path/url invalid or not available: %s', $file));
         }
 
         return $request;

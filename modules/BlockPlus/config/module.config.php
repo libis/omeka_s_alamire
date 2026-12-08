@@ -2,7 +2,23 @@
 
 namespace BlockPlus;
 
+// Page models and blocks group are stored in the same place, with the key "page_models".
+$pageModels = include __DIR__ . '/page_models.config.php';
+
 return [
+    'service_manager' => [
+        'invokables' => [
+            Mvc\MvcListeners::class => Mvc\MvcListeners::class,
+        ],
+        'factories' => version_compare(\Omeka\Module::VERSION, '4.2', '<')
+            // Override theme factory to inject module pages and block templates.
+            // Copied in BlockPlus, Reference, Timeline.
+            ? ['Omeka\Site\ThemeManager' => Service\ThemeManagerFactory::class]
+            : [],
+    ],
+    'listeners' => [
+        Mvc\MvcListeners::class,
+    ],
     'view_manager' => [
         'template_path_stack' => [
             dirname(__DIR__) . '/view',
@@ -12,76 +28,100 @@ return [
         'invokables' => [
             'assetElement' => View\Helper\AssetElement::class,
             'blockMetadata' => View\Helper\BlockMetadata::class,
+            'captionClassAndUrl' => View\Helper\CaptionClassAndUrl::class,
             'ckEditor' => View\Helper\CkEditor::class,
+            'isHtml4' => View\Helper\IsHtml4::class,
+            'itemSetPosition' => View\Helper\ItemSetPosition::class,
             'pageMetadata' => View\Helper\PageMetadata::class,
             'pagesMetadata' => View\Helper\PagesMetadata::class,
+            'primaryItemSet' => View\Helper\PrimaryItemSet::class,
+            'resourceCard' => View\Helper\ResourceCard::class,
             'thumbnailUrl' => View\Helper\ThumbnailUrl::class,
         ],
         'factories' => [
-            'assetUrl' => Service\ViewHelper\AssetUrlFactory::class,
+            'blockGroupData' => Service\ViewHelper\BlockGroupDataFactory::class,
         ],
     ],
     'block_layouts' => [
         'invokables' => [
+            'assetLinks' => Site\BlockLayout\AssetLinks::class,
             'block' => Site\BlockLayout\Block::class,
-            'browsePreview' => Site\BlockLayout\BrowsePreview::class,
+            'bluesky' => Site\BlockLayout\Bluesky::class,
+            'buttons' => Site\BlockLayout\Buttons::class,
             'd3Graph' => Site\BlockLayout\D3Graph::class,
-            'division' => Site\BlockLayout\Division::class,
+            'heading' => Site\BlockLayout\Heading::class,
             'itemSetShowcase' => Site\BlockLayout\ItemSetShowcase::class,
-            // Omeka core uses "itemShowCase" instead of "itemShowcase". Won't fix: https://github.com/omeka/omeka-s/pull/1431
-            'itemShowCase' => Site\BlockLayout\ItemShowcase::class,
-            'itemWithMetadata' => Site\BlockLayout\ItemWithMetadata::class,
             'links' => Site\BlockLayout\Links::class,
             'listOfSites' => Site\BlockLayout\ListOfSites::class,
+            'mastodon' => Site\BlockLayout\Mastodon::class,
+            'messages' => Site\BlockLayout\Messages::class,
             'pageMetadata' => Site\BlockLayout\PageMetadata::class,
-            'pageDate' => Site\BlockLayout\PageDate::class,
-            'pageTitle' => Site\BlockLayout\PageTitle::class,
             'redirectToUrl' => Site\BlockLayout\RedirectToUrl::class,
             'searchForm' => Site\BlockLayout\SearchForm::class,
             'searchResults' => Site\BlockLayout\SearchResults::class,
-            'separator' => Site\BlockLayout\Separator::class,
             'tableOfContents' => Site\BlockLayout\TableOfContents::class,
             'treeStructure' => Site\BlockLayout\TreeStructure::class,
             'twitter' => Site\BlockLayout\Twitter::class,
         ],
         'factories' => [
-            'asset' => Service\BlockLayout\AssetFactory::class,
             'externalContent' => Service\BlockLayout\ExternalContentFactory::class,
-            'html' => Service\BlockLayout\HtmlFactory::class,
-            'listOfPages' => Service\BlockLayout\ListOfPagesFactory::class,
+            'mappingMapSearch' => Service\BlockLayout\MappingMapSearchFactory::class,
             'mirrorPage' => Service\BlockLayout\MirrorPageFactory::class,
-            'resourceText' => Service\BlockLayout\ResourceTextFactory::class,
             'showcase' => Service\BlockLayout\ShowcaseFactory::class,
         ],
-        'aliases' => [
-            'itemShowcase' => 'itemShowCase',
+    ],
+    'resource_page_block_layouts' => [
+        'invokables' => [
+            'block' => Site\ResourcePageBlockLayout\Block::class,
+            'buttons' => Site\ResourcePageBlockLayout\Buttons::class,
+            'citationResource' => Site\ResourcePageBlockLayout\CitationResource::class,
+            // Keep logical order.
+            'collapsibleStart' => Site\ResourcePageBlockLayout\CollapsibleStart::class,
+            'collapsibleEnd' => Site\ResourcePageBlockLayout\CollapsibleEnd::class,
+            'description' => Site\ResourcePageBlockLayout\Description::class,
+            // Keep logical order.
+            'htmlArticleStart' => Site\ResourcePageBlockLayout\HtmlArticleStart::class,
+            'htmlArticleEnd' => Site\ResourcePageBlockLayout\HtmlArticleEnd::class,
+            'htmlAsideStart' => Site\ResourcePageBlockLayout\HtmlAsideStart::class,
+            'htmlAsideEnd' => Site\ResourcePageBlockLayout\HtmlAsideEnd::class,
+            'htmlDivStart' => Site\ResourcePageBlockLayout\HtmlDivStart::class,
+            'htmlDivEnd' => Site\ResourcePageBlockLayout\HtmlDivEnd::class,
+            'htmlDivMoreStart' => Site\ResourcePageBlockLayout\HtmlDivMoreStart::class,
+            'htmlDivMoreEnd' => Site\ResourcePageBlockLayout\HtmlDivMoreEnd::class,
+            'htmlDivToolsStart' => Site\ResourcePageBlockLayout\HtmlDivToolsStart::class,
+            'htmlDivToolsEnd' => Site\ResourcePageBlockLayout\HtmlDivToolsEnd::class,
+            'htmlSectionStart' => Site\ResourcePageBlockLayout\HtmlSectionStart::class,
+            'htmlSectionEnd' => Site\ResourcePageBlockLayout\HtmlSectionEnd::class,
+            'linkedResourcesByItemSet' => Site\ResourcePageBlockLayout\LinkedResourcesByItemSet::class,
+            'mediaPartOfItem' => Site\ResourcePageBlockLayout\MediaPartOfItem::class,
+            'messages' => Site\ResourcePageBlockLayout\Messages::class,
+            'noItem' => Site\ResourcePageBlockLayout\NoItem::class,
+            'noMedia' => Site\ResourcePageBlockLayout\NoMedia::class,
+            'previousNext' => Site\ResourcePageBlockLayout\PreviousNext::class,
+            'printPage' => Site\ResourcePageBlockLayout\PrintPage::class,
+            'resourceType' => Site\ResourcePageBlockLayout\ResourceType::class,
+            'seeAlso' => Site\ResourcePageBlockLayout\SeeAlso::class,
+            'similarContent' => Site\ResourcePageBlockLayout\SimilarContent::class,
+            'thumbnail' => Site\ResourcePageBlockLayout\Thumbnail::class,
+            'title' => Site\ResourcePageBlockLayout\Title::class,
         ],
     ],
     'form_elements' => [
         'invokables' => [
-            Form\Element\BlockShowTitleSelect::class => Form\Element\BlockShowTitleSelect::class,
-            Form\Element\OptionalRadio::class => Form\Element\OptionalRadio::class,
             // Blocks.
-            Form\AssetFieldset::class => Form\AssetFieldset::class,
             Form\BlockFieldset::class => Form\BlockFieldset::class,
-            Form\BrowsePreviewFieldset::class => Form\BrowsePreviewFieldset::class,
+            Form\BlueskyFieldset::class => Form\BlueskyFieldset::class,
+            Form\ButtonsFieldset::class => Form\ButtonsFieldset::class,
             Form\D3GraphFieldset::class => Form\D3GraphFieldset::class,
-            Form\DivisionFieldset::class => Form\DivisionFieldset::class,
             Form\ExternalContentFieldset::class => Form\ExternalContentFieldset::class,
-            Form\HtmlFieldset::class => Form\HtmlFieldset::class,
+            Form\HeadingFieldset::class => Form\HeadingFieldset::class,
             Form\ItemSetShowcaseFieldset::class => Form\ItemSetShowcaseFieldset::class,
-            Form\ItemShowcaseFieldset::class => Form\ItemShowcaseFieldset::class,
-            Form\ItemWithMetadataFieldset::class => Form\ItemWithMetadataFieldset::class,
-            Form\ListOfPagesFieldset::class => Form\ListOfPagesFieldset::class,
             Form\ListOfSitesFieldset::class => Form\ListOfSitesFieldset::class,
+            Form\MastodonFieldset::class => Form\MastodonFieldset::class,
             Form\MirrorPageFieldset::class => Form\MirrorPageFieldset::class,
-            Form\PageDateFieldset::class => Form\PageDateFieldset::class,
-            Form\PageTitleFieldset::class => Form\PageTitleFieldset::class,
+            Form\PageMetadataFieldset::class => Form\PageMetadataFieldset::class,
             Form\RedirectToUrlFieldset::class => Form\RedirectToUrlFieldset::class,
-            Form\ResourceTextFieldset::class => Form\ResourceTextFieldset::class,
-            Form\SearchFormFieldset::class => Form\SearchFormFieldset::class,
             Form\SearchResultsFieldset::class => Form\SearchResultsFieldset::class,
-            Form\SeparatorFieldset::class => Form\SeparatorFieldset::class,
             Form\ShowcaseFieldset::class => Form\ShowcaseFieldset::class,
             Form\TableOfContentsFieldset::class => Form\TableOfContentsFieldset::class,
             Form\TreeStructureFieldset::class => Form\TreeStructureFieldset::class,
@@ -91,165 +131,241 @@ return [
             Form\SiteSettingsFieldset::class => Form\SiteSettingsFieldset::class,
         ],
         'factories' => [
-            Form\Element\SitesPageSelect::class => Service\Form\Element\SitesPageSelectFactory::class,
+            Form\Element\PageModelSelect::class => Service\Form\Element\PageModelSelectFactory::class,
+            /** @deprecated Since Omeka S v4.1, use core block template mechanism. Will be removed once all modules will be upgraded. */
             Form\Element\TemplateSelect::class => Service\Form\Element\TemplateSelectFactory::class,
-            Form\Element\ThumbnailTypeSelect::class => Service\Form\Element\ThumbnailTypeSelectFactory::class,
-            Form\PageMetadataFieldset::class => Service\Form\PageMetadataFieldsetFactory::class,
+            Form\SearchFormFieldset::class => Service\Form\SearchFormFieldsetFactory::class,
+            Form\SitePageForm::class => Service\Form\SitePageFormFactory::class,
+        ],
+        'aliases' => [
+            // The site page form does not implement form events, so override it for now.
+            \Omeka\Form\SitePageForm::class => Form\SitePageForm::class,
+        ],
+    ],
+    'controller_plugins' => [
+        'factories' => [
+            'pageModels' => Service\ControllerPlugin\PageModelsFactory::class,
+        ],
+    ],
+    'page_models' => $pageModels,
+    'page_templates' => [
+        'home-page' => 'Block Plus: Home page', // @translate
+        'exhibit' => 'Block Plus: Exhibit', // @translate
+        'exhibit-page' => 'Block Plus: Exhibit page', // @translate
+        'simple-page' => 'Block Plus: Simple page', // @translate
+    ],
+    'block_templates' => [
+        'asset' => [
+            'asset-class-url' => 'Block Plus: Asset with class and url', // @translate
+            'asset-bootstrap-hero' => 'Block Plus: Bootstrap Hero', // @translate
+            'asset-left-right' => 'Block Plus: Left Right', // @translate
+            'asset-partners' => 'Block Plus: Partners', // @translate
+            'asset-skip' => 'Block Plus: Skip', // @translate
+            'asset-deprecated-plus' => 'Block Plus: Asset (deprecated)', // @translate
+        ],
+        'block' => [
+            'block-arborescence' => 'Block Plus: Arborescence', // @translate
+            'block-glossary' => 'Block Plus: Glossary', // @translate
+            'block-html' => 'Block Plus: Html', // @translate
+        ],
+        'browsePreview' => [
+            'browse-preview-card' => 'Block Plus: Card (template config)', // @translate
+            'browse-preview-carousel' => 'Block Plus: Carousel', // @translate
+            'browse-preview-filter-year' => 'Block Plus: Filter by year', // @translate
+            'browse-preview-gallery' => 'Block Plus: Gallery (square)', // @translate
+            'browse-preview-gallery-medium' => 'Block Plus: Gallery (medium)', // @translate
+            'browse-preview-gallery-medium-item' => 'Block Plus: Gallery (medium, link to item)', // @translate
+            'browse-preview-subjects' => 'Block Plus: Subjects', // @translate
+            'browse-preview-timeline-list' => 'Block Plus: Timeline list', // @translate
+            'browse-preview-deprecated' => 'Block Plus: Browse preview (deprecated)', // @translate
+        ],
+        'externalContent' => [
+            'external-content-html' => 'Block Plus: Include html from group', // @translate
+        ],
+        'heading' => [
+            'heading-link' => 'Block Plus: Heading link', // @translate
+            'heading-details-start' => 'Block Plus: Details/summary (start)', // @translate
+            'heading-details-end' => 'Block Plus: Details/summary (end)', // @translate
+            'heading-skip' => 'Block Plus: Skip', // @translate
+        ],
+        'html' => [
+            'html-accordion' => 'Block Plus: Accordion (h3)', // @translate
+            'html-anchor' => 'Block Plus: Anchor for headings', // @translate
+            'html-class-to-id' => 'Block Plus: Class to id', // @translate
+            'html-dialog' => 'Block Plus: Dialog (class for name)', // @translate
+            'html-glossary' => 'Block Plus: Glossary', // @translate
+            'html-page-header' => 'Block Plus: Page header', // @translate
+            'html-skip' => 'Block Plus: Skip', // @translate
+        ],
+        'itemWithMetadata' => [
+            'item-with-metadata-deprecated' => 'Block Plus: Item with metadata (deprecated)', // @translate
+        ],
+        'lineBreak' => [
+            'list-break-skip' => 'Block Plus: Skip', // @translate
+        ],
+        'listOfPages' => [
+            'list-of-pages-deprecated' => 'Block Plus: List of pages (deprecated)', // @translate
+        ],
+        'listOfSites' => [
+            'list-of-sites-deprecated' => 'Block Plus: List of sites (deprecated)', // @translate
+        ],
+        // Warning: the original template for block Media is "file".
+        'media' => [
+            'media-item-showcase-deprecated' => 'Block Plus: Item showcase (deprecated)', // @translate
+            'media-resource-text-deprecated' => 'Block Plus: Resource text (deprecated)', // @translate
+        ],
+        'pageDateTime' => [
+            'page-date-time-plus' => 'Block Plus: Page date time', // @translate
+        ],
+        'pageTitle' => [
+            'page-title-skip' => 'Block Plus: Skip', // @translate
+        ],
+        'searchResults' => [
+            'search-results-browse-preview-deprecated' => 'Block Plus: Browse preview (deprecated)', // @translate
+        ],
+        'showcase' => [
+            'showcase-html' => 'Block Plus: Include html from group', // @translate
+        ],
+        'tableOfContents' => [
+            'table-of-contents-deprecated' => 'Block Plus: Table of contents (deprecated)', // @translate
         ],
     ],
     'translator' => [
         'translation_file_patterns' => [
             [
-                'type' => 'gettext',
+                'type' => \Laminas\I18n\Translator\Loader\Gettext::class,
                 'base_dir' => dirname(__DIR__) . '/language',
                 'pattern' => '%s.mo',
                 'text_domain' => null,
             ],
         ],
     ],
-    'assets' => [
-        // Override internals assets. Only for Omeka assets: modules can use another filename.
-        'internals' => [
-            'js/site-page-edit.js' => 'BlockPlus',
-        ],
-    ],
     'js_translate_strings' => [
+        'Cancel', // @translate
         'Class', // @translate
-        'Url (deprecated)', // @translate
+        'Collapse', // @translate
+        'Collapse the list of groups of blocks', // @translate
+        'Confirm download', // @translate
+        'Download', // @translate
+        'Expand', // @translate
+        'Expand to display the list of groups of blocks', // @translate
         'Insert Footnotes', // @translate
+        'Next', // @translate
+        'No next', // @translate
+        'No previous', // @translate
+        'Page metadata', // @translate
+        'Please wait for previous group of blocks to be prepared before adding a new one.', // @translate
+        'Previous', // @translate
+        'This group does not contain any block.', // @translate
+        'Url (deprecated)', // @translate
     ],
     'blockplus' => [
         'settings' => [
-            'blockplus_html_mode' => '',
-            'blockplus_html_config' => '',
+            'blockplus_html_mode_page' => 'inline',
+            'blockplus_html_config_page' => 'default',
+            'blockplus_page_models' => [],
+            'blockplus_property_itemset' => '',
+            // Mirror sites of Twitter (Nitter instances), checked in turn.
+            'blockplus_twitter_mirrors' => [
+                'https://nitter.kareem.one',
+                'https://nitter.net',
+                'https://nitter.tiekoetter.com',
+                'https://xcancel.com',
+            ],
         ],
         'site_settings' => [
-            'blockplus_page_types' => [
-                'home' => 'Home', // @translate
-                'exhibit' => 'Exhibit', // @translate
-                'exhibit_page' => 'Exhibit page', // @translate
-                'simple' => 'Simple page', // @translate
-            ],
+            // Layouts.
+            'blockplus_page_model_skip_blockplus' => false,
+            'blockplus_page_model_rights' => false,
+            'blockplus_page_models' => [],
+            // Resource blocks.
+            // Buttons.
+            'blockplus_block_buttons' => [],
+            'blockplus_block_display_as_button' => false,
+            // See also (related resources).
+            // TODO How to implement heading for all resource blocks?
+            'blockplus_seealso_heading' => 'See also', // @translate
+            'blockplus_seealso_limit' => 4,
+            'blockplus_seealso_pool' => '',
+            'blockplus_seealso_properties' => [],
+            'blockplus_seealso_all_sites' => false,
+            // Similar content (duplicate of See also for different use case).
+            'blockplus_similarcontent_heading' => 'Similar content', // @translate
+            'blockplus_similarcontent_limit' => 4,
+            'blockplus_similarcontent_pool' => '',
+            'blockplus_similarcontent_properties' => [],
+            'blockplus_similarcontent_all_sites' => false,
+            // Previous/Next resources.
+            'blockplus_items_order_for_itemsets' => [],
+            'blockplus_prevnext_items_query' => '',
+            'blockplus_prevnext_item_sets_query' => '',
         ],
         'block_settings' => [
-            // The new source upstream "asset" block stores assets as attachments.
-            'asset' => [
-                'heading' => '',
-                'assets' => [
-                    [
-                        'id' => null,
-                        'page' => null,
-                        'alt_link_title' => '',
-                        'caption' => '',
-                        'url' => '',
-                        'class' => '',
-                    ],
-                ],
-                'className' => '',
-                'alignment' => 'default',
-                'template' => '',
-            ],
             'block' => [
-                'heading' => '',
                 'params' => '',
-                'template' => '',
+                'params_type' => 'auto',
             ],
-            'browsePreview' => [
-                'heading' => '',
-                'resource_type' => 'items',
-                'query' => '',
-                'limit' => 12,
-                'components' => [
-                    'resource-heading',
-                    'resource-body',
-                    'thumbnail',
-                ],
-                'pagination' => false,
-                'sort_headings' => [],
-                'resource_template' => null,
-                'link-text' => 'Browse all', // @translate
-                'template' => '',
+            'bluesky' => [
+                'account' => '',
+                'limit' => 1,
+                'reposts' => false,
+                'replies' => false,
+            ],
+            'buttons' => [
+                'buttons' => [],
+                'display_as_button' => false,
             ],
             'd3Graph' => [
-                'heading' => '',
-                'params' => '{
-    "items": {
-        "limit": 100
-    } ,
-    "item_sets": null,
-    "relations": [
-        "objects",
-        "subjects",
-        "item_sets"
-    ],
-    "config": {
-        "height": 800,
-        "forceCharge": -100,
-        "forceLinkDistance": 100,
-        "baseCirclePow": 0.6,
-        "baseCircleMin": 5,
-        "fontSizeTop": 35,
-        "fontSizeMin": ".1px",
-        "fontSizeMax": "16px"
-    }
-}
-',
-                'template' => '',
-            ],
-            'division' => [
-                'type' => 'start',
-                'tag' => 'div',
-                'class' => 'column',
+                'params' => <<<'JSON'
+                {
+                    "items": {
+                        "limit": 100
+                    } ,
+                    "item_sets": null,
+                    "relations": [
+                        "objects",
+                        "subjects",
+                        "item_sets"
+                    ],
+                    "config": {
+                        "height": 800,
+                        "forceCharge": -100,
+                        "forceLinkDistance": 100,
+                        "baseCirclePow": 0.6,
+                        "baseCircleMin": 5,
+                        "fontSizeTop": 35,
+                        "fontSizeMin": ".1px",
+                        "fontSizeMax": "16px"
+                    }
+                }
+                JSON,
             ],
             'externalContent' => [
-                'heading' => '',
                 'embeds' => [],
-                'html' => '',
-                'alignment' => 'left',
                 'show_title_option' => 'title',
-                'caption_position' => 'center',
                 'link_text' => 'Know more', // @translate
                 'link_url' => '#',
-                'template' => '',
             ],
-            'html' => [
-                'heading' => '',
-                'html' => '',
-                'divclass' => '',
-                'template' => '',
+            'heading' => [
+                'text' => '',
+                'level' => '',
             ],
+            // TODO Migrate itemSetShowcase to showcase or Media.
             'itemSetShowcase' => [
-                'heading' => '',
                 'item_sets' => [],
+                'components' => [
+                    'heading',
+                    'body',
+                    'thumbnail',
+                ],
                 'thumbnail_type' => 'square',
-                'show_title_option' => 'item_set_title',
-                'template' => '',
-            ],
-            'itemShowcase' => [
-                'attachments' => [],
-                'thumbnail_type' => 'square',
-                'show_title_option' => 'item_title',
-                'heading' => '',
-                'template' => '',
-            ],
-            'itemWithMetadata' => [
-                'attachments' => [],
-                'heading' => '',
-                'template' => '',
             ],
             'links' => [
-                'heading' => '',
                 'links' => [],
-                'template' => '',
             ],
-            // Use block Menu of module Menu is cleaner.
-            'listOfPages' => [
-                'heading' => '',
-                'pagelist' => '',
-                'template' => '',
-            ],
+            // TODO Pull request diff in listOfSites in core or move it to module Internationalisation.
+            // Diff with Omeka S: exclude more than current page.
             'listOfSites' => [
-                'heading' => '',
                 'sort' => 'alpha',
                 'limit' => null,
                 // The standard block uses exclude_current only.
@@ -262,15 +378,23 @@ return [
                 'pagination' => false,
                 'summaries' => true,
                 'thumbnails' => true,
-                'template' => '',
+            ],
+            'mappingMapSearch' => [
+                // This is a derivative from block Mapping Map Query from module Mapping.
+                // The form and data the same than the original block.
+            ],
+            'mastodon' => [
+                'account' => '',
+                'limit' => 1,
+                'reposts' => false,
+                'replies' => false,
+            ],
+            'messages' => [
             ],
             'mirrorPage' => [
                 'page' => null,
             ],
-            // Media embed is not available in BlockPlus.
-            // 'media' => [],
             'pageMetadata' => [
-                'type' => '',
                 'credits' => '',
                 'summary' => '',
                 'featured' => false,
@@ -279,83 +403,58 @@ return [
                 'params' => '',
                 'attachments' => [],
             ],
-            'pageDate' => [
-                'heading' => '',
-                'dates' => 'created_and_modified',
-                'format_date' => 'medium',
-                'format_time' => 'none',
-                'template' => '',
-            ],
-            'pageTitle' => [
-                'template' => '',
-            ],
             'redirectToUrl' => [
                 'url' => '',
             ],
-            'resourceText' => [
-                'heading' => '',
-                'attachments' => [],
-                'html' => '',
-                'thumbnail_type' => 'square',
-                'alignment' => 'left',
-                'show_title_option' => 'item_title',
-                // This option is mainly for compability with Omeka Classic exhibits.
-                'caption_position' => 'center',
-                'template' => '',
-            ],
             'searchForm' => [
-                'heading' => '',
-                'template' => '',
+                'link' => '',
+                'search_config' => null,
+                'selector' => '',
             ],
             'searchResults' => [
-                'heading' => '',
                 'resource_type' => 'items',
                 'query' => [],
                 'limit' => 12,
                 'pagination' => true,
+                'autoscroll' => false,
                 'sort_headings' => [],
                 'resource_template' => null,
-                'template' => '',
-            ],
-            'separator' => [
-                'class' => '',
+                'components' => [
+                    'search-form',
+                    'resource-heading',
+                    'resource-body',
+                    'thumbnail',
+                ],
+                'properties' => [],
+                'linkText' => '',
             ],
             'showcase' => [
-                'heading' => '',
-                'html' => '',
                 'entries' => [],
+                'components' => [
+                    'heading',
+                    'caption',
+                    'body',
+                    'media',
+                    // 'thumbnail',
+                ],
+                'layout' => '',
                 'thumbnail_type' => 'square',
                 'show_title_option' => 'item_title',
-                'divclass' => '',
-                'template' => '',
             ],
             'tableOfContents' => [
-                'depth' => null,
-                'heading' => '',
+                'depth' => 1,
                 'root' => false,
-                'template' => '',
             ],
             'treeStructure' => [
-                'heading' => '',
                 'root' => '',
                 'term' => 'dcterms:hasPart',
                 'expanded' => 0,
-                'template' => '',
             ],
             'twitter' => [
-                'heading' => '',
                 'account' => '',
                 'limit' => 1,
                 'retweet' => false,
-                'authorization' => '',
-                'api' => '1.1',
-                'template' => '',
-                // Account data are stored because the id is required in Twitter api v2.
-                'account_data' => [],
-                // The bearer token is saved separately when it is an automatic one.
-                'authorization_bearer' => '',
-                // The guest token may be needed too.
-                'guest_token' => '',
+                'replies' => false,
             ],
         ],
     ],

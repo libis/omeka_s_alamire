@@ -1,7 +1,7 @@
 <?php declare(strict_types=1);
 /*
  * Copyright BibLibre, 2016
- * Copyright Daniel Berthereau, 2017-2023
+ * Copyright Daniel Berthereau, 2017-2026
  *
  * This software is governed by the CeCILL license under French law and abiding
  * by the rules of distribution of free software.  You can use, modify and/ or
@@ -29,31 +29,94 @@
 
 namespace Guest;
 
-if (!class_exists(\Generic\AbstractModule::class)) {
-    require file_exists(dirname(__DIR__) . '/Generic/AbstractModule.php')
-        ? dirname(__DIR__) . '/Generic/AbstractModule.php'
-        : __DIR__ . '/src/Generic/AbstractModule.php';
+// Common may be installed but not registered in autoloader, in particular
+// during upgrade. So dynamically register all classes of the module.
+if (!defined('COMMON_PSR4_FALLBACK')) {
+    foreach ([
+        OMEKA_PATH . '/modules/Common/src',
+        OMEKA_PATH . '/composer-addons/modules/Common/src',
+        dirname(__DIR__) . '/Common/src',
+    ] as $commonSrc) {
+        if (file_exists($commonSrc . '/TraitModule.php')) {
+            define('COMMON_PSR4_FALLBACK', $commonSrc);
+            spl_autoload_register(static function ($class): void {
+                if (str_starts_with($class, 'Common\\')) {
+                    $file = COMMON_PSR4_FALLBACK . '/' . strtr(substr($class, 7), '\\', '/') . '.php';
+                    if (file_exists($file)) {
+                        require_once $file;
+                    }
+                }
+            });
+            break;
+        }
+    }
 }
 
-use Generic\AbstractModule;
+use Common\Stdlib\PsrMessage;
+use Common\TraitModule;
 use Guest\Entity\GuestToken;
 use Guest\Permissions\Acl;
-use Guest\Stdlib\PsrMessage;
 use Laminas\EventManager\Event;
 use Laminas\EventManager\SharedEventManagerInterface;
 use Laminas\Form\Element;
-use Laminas\Mvc\Controller\AbstractController;
+use Laminas\ModuleManager\ModuleEvent;
+use Laminas\ModuleManager\ModuleManager;
 use Laminas\Mvc\MvcEvent;
-use Laminas\Permissions\Acl\Acl as LaminasAcl;
 use Laminas\ServiceManager\ServiceLocatorInterface;
 use Laminas\View\Renderer\PhpRenderer;
 use Omeka\Api\Representation\UserRepresentation;
+use Omeka\Module\AbstractModule;
 use Omeka\Permissions\Assertion\IsSelfAssertion;
-use Omeka\Settings\SettingsInterface;
 
+/**
+ * Guest.
+ *
+ * @copyright BibLibre, 2016
+ * @copyright Daniel Berthereau, 2017-2026
+ * @license http://www.cecill.info/licences/Licence_CeCILL_V2.1-en.txt
+ */
 class Module extends AbstractModule
 {
+    use TraitModule;
+
     const NAMESPACE = __NAMESPACE__;
+
+    public function init(ModuleManager $moduleManager): void
+    {
+        $moduleManager->getEventManager()->attach(
+            ModuleEvent::EVENT_MERGE_CONFIG,
+            [$this, 'onMergeConfig']
+        );
+    }
+
+    /**
+     * Move navigation entries marked with 'admin_section' => 'users' from
+     * AdminModule to AdminUsers, so they appear in the Users sidebar section.
+     */
+    public function onMergeConfig(ModuleEvent $event): void
+    {
+        /** @var \Laminas\ModuleManager\Listener\ConfigListener $configListener */
+        $configListener = $event->getConfigListener();
+        $config = $configListener->getMergedConfig(false);
+
+        if (empty($config['navigation']['AdminModule'])) {
+            return;
+        }
+
+        $moved = false;
+        foreach ($config['navigation']['AdminModule'] as $key => $page) {
+            if (isset($page['admin_section']) && $page['admin_section'] === 'users') {
+                unset($page['admin_section']);
+                $config['navigation']['AdminUsers'][$key] = $page;
+                unset($config['navigation']['AdminModule'][$key]);
+                $moved = true;
+            }
+        }
+
+        if ($moved) {
+            $configListener->setMergedConfig($config);
+        }
+    }
 
     /**
      * {@inheritDoc}
@@ -67,49 +130,45 @@ class Module extends AbstractModule
         $this->addAclRoleAndRules();
     }
 
+    public function install(ServiceLocatorInterface $services): void
+    {
+        // Required during install because the role is set in config.
+        require_once __DIR__ . '/src/Permissions/Acl.php';
+
+        $this->installAuto($services);
+    }
+
     protected function preInstall(): void
     {
-        $this->hasOldGuestUser = $this->checkOldGuestUser();
+        $services = $this->getServiceLocator();
+        $translator = $services->get('MvcTranslator');
+
+        if (!method_exists($this, 'checkModuleActiveVersion') || !$this->checkModuleActiveVersion('Common', '3.4.96')) {
+            $message = new \Omeka\Stdlib\Message(
+                $translator->translate('The module %1$s should be upgraded to version %2$s or later.'), // @translate
+                'Common', '3.4.96'
+            );
+            throw new \Omeka\Module\Exception\ModuleCannotInstallException((string) $message);
+        }
     }
 
     protected function postInstall(): void
     {
-        // Prepare all translations one time.
-        $translatables = [
-            'guest_login_text',
-            'guest_register_text',
-            'guest_dashboard_label',
-            'guest_capabilities',
-            'guest_short_capabilities',
-            'guest_message_confirm_email_subject',
-            'guest_message_confirm_email',
-            'guest_message_confirm_registration_email_subject',
-            'guest_message_confirm_registration_email',
-            'guest_message_update_email_subject',
-            'guest_message_update_email',
-            'guest_message_confirm_email_site',
-            'guest_message_confirm_register_site',
-            'guest_message_confirm_register_moderate_site',
-            'guest_terms_text',
-        ];
-        $config = $this->getConfig()['guest']['settings'];
         $services = $this->getServiceLocator();
-        $translate = $services->get('ControllerPluginManager')->get('translate');
-        $translatables = array_filter(array_map(function ($v) use ($translate, $config) {
-            return !empty($config[$v]) ? $translate($config[$v]) : null;
-        }, array_combine($translatables, $translatables)));
-
-        $this->manageMainSettings('update', $translatables);
-        $this->manageSiteSettings('update', $translatables);
-
-        if ($this->hasOldGuestUser) {
-            require_once __DIR__ . '/data/scripts/upgrade_guest_user.php';
-        }
+        $settings = $services->get('Omeka\Settings');
+        $settings->set('guest_allowed_roles', [Acl::ROLE_GUEST]);
+        $settings->set('guest_allowed_roles_pages', []);
     }
 
     protected function preUninstall(): void
     {
         $this->deactivateGuests();
+    }
+
+    protected function preUpgrade(?string $oldVersion, ?string $newVersion): void
+    {
+        // Required during upgrade because the role is set in config.
+        require_once __DIR__ . '/src/Permissions/Acl.php';
     }
 
     /**
@@ -120,6 +179,9 @@ class Module extends AbstractModule
         /** @var \Omeka\Permissions\Acl $acl */
         $services = $this->getServiceLocator();
         $acl = $services->get('Omeka\Acl');
+
+        // TODO To be removed when roles will be integrated in core.
+        /** @see https://github.com/omeka/omeka-s/pull/2241 */
 
         // This check allows to add the role "guest" by dependencies without
         // complex process. It avoids issues when the module is disabled too.
@@ -134,23 +196,25 @@ class Module extends AbstractModule
 
         $settings = $services->get('Omeka\Settings');
         $isOpenRegister = $settings->get('guest_open', 'moderate');
-        $this->addRulesForAnonymous($acl, $isOpenRegister);
-        $this->addRulesForGuest($acl);
-    }
 
-    /**
-     * Add ACL rules for sites.
-     *
-     * @param LaminasAcl $acl
-     * @param bool $isOpenRegister
-     */
-    protected function addRulesForAnonymous(LaminasAcl $acl, $isOpenRegister = 'moderate'): void
-    {
+        // Rules for anonymous.
         $acl
             ->allow(
                 null,
                 [\Guest\Controller\Site\AnonymousController::class]
-            );
+            )
+            ->allow(
+                null,
+                [\Guest\Controller\Site\GuestController::class],
+                [
+                    // Redirected to login in controller.
+                    'me',
+                    // Logout is allowed for all users, including custom roles.
+                    // TODO Wait for pr https://github.com/omeka/omeka-s/pull/2241
+                    'logout',
+                ]
+            )
+        ;
         if ($isOpenRegister !== 'closed') {
             $acl
                 ->allow(
@@ -174,17 +238,11 @@ class Module extends AbstractModule
                     ['register']
                 );
         }
-    }
 
-    /**
-     * Add ACL rules for "guest" role.
-     *
-     * @param LaminasAcl $acl
-     */
-    protected function addRulesForGuest(LaminasAcl $acl): void
-    {
+        // Rules for guest.
         $roles = $acl->getRoles();
         $acl
+            // Any authenticated users has access to all action of the guest controller.
             ->allow(
                 $roles,
                 [\Guest\Controller\Site\GuestController::class]
@@ -220,16 +278,50 @@ class Module extends AbstractModule
                     'Omeka\Controller\SiteAdmin\Index',
                     'Omeka\Controller\SiteAdmin\Page',
                 ]
+            )
+        ;
+
+        // Rules for api.
+        if ($isOpenRegister !== 'closed') {
+            $acl
+                ->allow(
+                    null,
+                    [\Guest\Controller\ApiController::class],
+                    ['login', 'session-token', 'logout', 'register']
+                )
+                ->allow(
+                    null,
+                    [\Omeka\Entity\User::class],
+                    // Change role and Activate user should be set to allow external
+                    // logging (ldap, saml, etc.), not only guest registration here.
+                    ['create', 'change-role', 'activate-user']
+                )
+                ->allow(
+                    null,
+                    [\Omeka\Api\Adapter\UserAdapter::class],
+                    'create'
+                );
+        }
+
+        // This is an api, so all rest api actions are allowed when available.
+        // Rights are managed via credentials.
+        $acl
+            ->allow(
+                null,
+                [
+                    \Guest\Controller\ApiController::class,
+                    \Guest\Controller\GuestApiController::class,
+                ]
             );
     }
 
     public function attachListeners(SharedEventManagerInterface $sharedEventManager): void
     {
-        // TODO How to attach all public events only?
+        // Handle layout adjustments for both public (login nav) and admin (Users section).
         $sharedEventManager->attach(
             '*',
             'view.layout',
-            [$this, 'appendLoginNav']
+            [$this, 'handleViewLayout']
         );
 
         $sharedEventManager->attach(
@@ -293,47 +385,22 @@ class Module extends AbstractModule
             'form.add_elements',
             [$this, 'handleSiteSettings']
         );
+
+        // Add a job for module Easy Admin.
+        $sharedEventManager->attach(
+            \EasyAdmin\Form\CheckAndFixForm::class,
+            'form.add_elements',
+            [$this, 'handleEasyAdminJobsForm']
+        );
+        $sharedEventManager->attach(
+            \EasyAdmin\Controller\Admin\CheckAndFixController::class,
+            'easyadmin.job',
+            [$this, 'handleEasyAdminJobs']
+        );
     }
 
-    public function getConfigForm(PhpRenderer $renderer)
+    protected function isSettingTranslatable(string $settingsType, string $name): bool
     {
-        $services = $this->getServiceLocator();
-        $form = $services->get('FormElementManager')->get(\Guest\Form\ConfigForm::class);
-        $form->init();
-        return $renderer->formCollection($form);
-    }
-
-    public function handleConfigForm(AbstractController $controller)
-    {
-        $result = parent::handleConfigForm($controller);
-        if ($result === false) {
-            return false;
-        }
-
-        $services = $this->getServiceLocator();
-        $params = $controller->getRequest()->getPost();
-        switch ($params['guest_reset_agreement_terms']) {
-            case 'unset':
-                $this->resetAgreementsBySql($services, false);
-                $message = new PsrMessage('All guests must agreed the terms one more time.'); // @translate
-                $controller->messenger()->addSuccess($message);
-                break;
-            case 'set':
-                $this->resetAgreementsBySql($services, true);
-                $message = new PsrMessage('All guests agreed the terms.'); // @translate
-                $controller->messenger()->addSuccess($message);
-                break;
-            default:
-                break;
-        }
-    }
-
-    protected function initDataToPopulate(SettingsInterface $settings, string $settingsType, $id = null, iterable $values = []): bool
-    {
-        if ($settingsType !== 'site_settings') {
-            return parent::initDataToPopulate($settings, $settingsType, $id, $values);
-        }
-
         $translatables = [
             'guest_login_text',
             'guest_register_text',
@@ -351,21 +418,42 @@ class Module extends AbstractModule
             'guest_message_confirm_register_moderate_site',
             'guest_terms_text',
         ];
-        $config = $this->getConfig()['guest']['site_settings'];
-        $translate = $this->getServiceLocator()->get('ControllerPluginManager')->get('translate');
-        $translatables = array_filter(array_map(function ($v) use ($translate, $config) {
-            return !empty($config[$v]) ? $translate($config[$v]) : null;
-        }, array_combine($translatables, $translatables)));
 
-        return parent::initDataToPopulate($settings, $settingsType, $id, $translatables);
+        if ($settingsType !== 'settings'
+            && $settingsType !== 'site_settings'
+        ) {
+            return false;
+        }
+
+        return in_array($name, $translatables);
     }
 
-    public function appendLoginNav(Event $event): void
+    /**
+     * Handle view.layout event for both public and admin pages.
+     *
+     * - Public: hide/show login/logout links based on authentication
+     * - Admin: inject the "Users" section in the sidebar
+     */
+    public function handleViewLayout(Event $event): void
     {
-        $view = $event->getTarget();
-        if ($view->params()->fromRoute('__ADMIN__')) {
+        static $processed = false;
+        if ($processed) {
             return;
         }
+        $processed = true;
+
+        $view = $event->getTarget();
+        $isAdmin = $view->params()->fromRoute('__ADMIN__');
+
+        if ($isAdmin) {
+            $this->addAdminUsersSection($view);
+        } else {
+            $this->appendLoginNav($view);
+        }
+    }
+
+    protected function appendLoginNav($view): void
+    {
         $auth = $this->getServiceLocator()->get('Omeka\AuthenticationService');
         if ($auth->hasIdentity()) {
             $view->headStyle()->appendStyle('li a.registerlink, li a.loginlink { display:none; }');
@@ -374,18 +462,65 @@ class Module extends AbstractModule
         }
     }
 
+    /**
+     * Inject the "Users" section into the admin sidebar.
+     *
+     * This creates a new admin section for user interaction modules like
+     * Guest, ContactUs, Contribute, Selection, 🖒, etc.
+     */
+    protected function addAdminUsersSection($view): void
+    {
+        // Render the AdminUsers navigation.
+        $usersNav = (string) $view->navigation('Laminas\Navigation\AdminUsers')->menu();
+        if (!$usersNav) {
+            return;
+        }
+
+        // Inject JavaScript to add the section after the Resources section.
+        $translate = $view->plugin('translate');
+        $escape = $view->plugin('escapeHtml');
+        $sectionTitle = $escape($translate('Users'));
+        $resourcesTitle = $escape($translate('Resources'));
+        $usersNavHtml = addslashes(strtr($usersNav, ["\r" => '', "\n" => '']));
+
+        $js = <<<JS
+            document.addEventListener('DOMContentLoaded', function() {
+                var nav = document.querySelector('nav#menu');
+                if (!nav) return;
+                var resourcesH5 = null;
+                var h5s = nav.querySelectorAll('h5');
+                for (var i = 0; i < h5s.length; i++) {
+                    if (h5s[i].textContent.trim() === '{$resourcesTitle}') {
+                        resourcesH5 = h5s[i];
+                        break;
+                    }
+                }
+                if (!resourcesH5) return;
+                var resourcesUl = resourcesH5.nextElementSibling;
+                if (!resourcesUl || resourcesUl.tagName !== 'UL') return;
+                var usersH5 = document.createElement('h5');
+                usersH5.textContent = '{$sectionTitle}';
+                var usersUl = document.createElement('div');
+                usersUl.innerHTML = '{$usersNavHtml}';
+                resourcesUl.parentNode.insertBefore(usersH5, resourcesUl.nextSibling);
+                usersH5.parentNode.insertBefore(usersUl.firstChild, usersH5.nextSibling);
+            });
+            JS;
+        $view->headScript()->appendScript($js);
+    }
+
     public function viewUserDetails(Event $event): void
     {
         $view = $event->getTarget();
         $user = $view->resource;
-        $this->viewUserData($view, $user, 'common/admin/guest');
+        $this->viewUserData($view, $user, 'common/user-settings-guest');
     }
 
     public function viewUserShowAfter(Event $event): void
     {
         $view = $event->getTarget();
         $user = $view->vars()->user;
-        $this->viewUserData($view, $user, 'common/admin/guest-list');
+        $this->viewUserData($view, $user, 'common/user-settings-guest-list');
     }
 
     protected function viewUserData(PhpRenderer $view, UserRepresentation $user, $template): void
@@ -407,6 +542,12 @@ class Module extends AbstractModule
 
     public function addLoginLinks(Event $event): void
     {
+        $settings = $this->getServiceLocator()->get('Omeka\Settings');
+        $loginView = $settings->get('guest_append_links_to_login_view');
+        if (!$loginView) {
+            return;
+        }
+
         $view = $event->getTarget();
         $plugins = $view->getHelperPluginManager();
 
@@ -424,12 +565,18 @@ class Module extends AbstractModule
 
         if ($plugins->has('ssoLoginLinks')) {
             $url = $plugins->get('url');
-            $idps = $view->setting('singlesignon_idps') ?: [];
-            foreach($idps as $idpSlug => $idp) {
+            $idps = $settings->get('singlesignon_idps') ?: [];
+            // Manage old an new version of module Single Sign-On.
+            foreach ($idps as $idpSlug => $idp) {
+                $idpName = $idp['entity_short_id'] ?? $idp['idp_entity_short_id'] ?? $idpSlug;
                 $links[] = [
-                    'url' => $url('sso', ['action' => 'login', 'idp' => $idpSlug], true),
-                    'label' => $idp['idp_entity_name'] ?: $idp['idp_entity_id'],
-                    'class' => str_replace('.', '-', $idpSlug),
+                    'url' => $url('sso', ['action' => 'login', 'idp' => $idpName], true),
+                    'label' => !empty($idp['entity_name'])
+                        ? $idp['entity_name']
+                        : (!empty($idp['idp_entity_name'])
+                            ? $idp['idp_entity_name']
+                            : ($idp['entity_id'] ?? $idp['idp_entity_id'] ?? $view->translate('[Unknown idp]'))), // @translate
+                    'class' => strtr($idpName, ['.' => '-', ':' => '-']),
                 ];
             }
         }
@@ -439,6 +586,7 @@ class Module extends AbstractModule
         if ($links) {
             echo $view->partial('common/guest-login-links', [
                 'links' => $links,
+                'selector' => $loginView,
             ]);
         }
     }
@@ -449,7 +597,7 @@ class Module extends AbstractModule
      *
      * Copy :
      * @see \Guest\Module::handleUserLogin()
-     * @see \GuestPrivateRole\Module::handleUserLogin()
+     * @see \GuestPrivate\Module::handleUserLogin()
      */
     public function handleUserLogin(Event $event): void
     {
@@ -468,21 +616,44 @@ class Module extends AbstractModule
         $settings = $services->get('Omeka\Settings');
         $skip = $settings->get('guest_terms_skip');
 
-        $isV4 = version_compare(\Omeka\Module::VERSION, '4', '>=');
-
-        if ($isV4) {
-            $elementGroups = [
-                'guest' => 'Guest', // @translate
-            ];
-            $userSettingsFieldset = $form->get('user-settings');
-            $userSettingsFieldset->setOption('element_groups', array_merge($userSettingsFieldset->getOption('element_groups') ?: [], $elementGroups));
-        }
+        $elementGroups = [
+            'guest' => 'Guest', // @translate
+        ];
+        $userSettingsFieldset = $form->get('user-settings');
+        $userSettingsFieldset->setOption('element_groups', array_merge($userSettingsFieldset->getOption('element_groups') ?: [], $elementGroups));
 
         // Public form.
         if ($form->getOption('is_public') && !$skip) {
             // Don't add the agreement checkbox in public when registered.
             if ($auth->hasIdentity()) {
                 return;
+            }
+
+            // Build label with link to terms page.
+            $routeMatch = $services->get('Application')->getMvcEvent()->getRouteMatch();
+            $siteSlug = $routeMatch ? $routeMatch->getParam('site-slug') : null;
+            $label = $settings->get('guest_terms_text') ?: 'I agree the terms and conditions.'; // @translate
+            if ($siteSlug) {
+                $siteSettings = $services->get('Omeka\Settings\Site');
+                try {
+                    $api = $services->get('Omeka\ApiManager');
+                    $site = $api->read('sites', ['slug' => $siteSlug])->getContent();
+                    $siteSettings->setTargetId($site->id());
+                    $label = $siteSettings->get('guest_terms_text') ?: $label;
+                    $termsPage = $siteSettings->get('guest_terms_page') ?: $settings->get('guest_terms_page');
+                    if ($termsPage) {
+                        $url = $services->get('ViewHelperManager')->get('url');
+                        $termsUrl = $url('site/page', ['site-slug' => $siteSlug, 'page-slug' => $termsPage]);
+                        if (preg_match('/\{link\}(.+?)\{\/link\}/s', $label, $matches)) {
+                            $link = sprintf('<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>', htmlspecialchars($termsUrl), htmlspecialchars($matches[1]));
+                            $label = str_replace($matches[0], $link, $label);
+                        } else {
+                            $label = sprintf('%s <a href="%s" target="_blank" rel="noopener noreferrer">%s</a>', rtrim($label, '.'), htmlspecialchars($termsUrl), htmlspecialchars($termsPage));
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    // Use default label.
+                }
             }
 
             $fieldset = $form->get('user-settings');
@@ -492,7 +663,10 @@ class Module extends AbstractModule
                     'type' => Element\Checkbox::class,
                     'options' => [
                         'element_group' => 'guest',
-                        'label' => 'I agree to the Terms and Conditions of use*', // @translate
+                        'label' => $label,
+                        'label_options' => [
+                            'disable_html_escape' => true,
+                        ],
                     ],
                     'attributes' => [
                         'id' => 'guest_agreed_terms',
@@ -526,11 +700,26 @@ class Module extends AbstractModule
         }
 
         // Admin board.
+        $fieldset = $form->get('user-information');
+        $fieldset
+            ->add([
+                'name' => 'guest_send_email_moderated_registration',
+                'type' => Element\Checkbox::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Send an email to confirm registration after moderation (user should be activated first)', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_send_email_moderated_registration',
+                ],
+            ]);
+
+        // Admin board.
         $fieldset = $form->get('user-settings');
         $fieldset
             ->add([
                 'name' => 'guest_site',
-                'type' => \Guest\Form\Element\OptionalSiteSelect::class,
+                'type' => \Common\Form\Element\OptionalSiteSelect::class,
                 'options' => [
                     'element_group' => 'guest',
                     'label' => 'Guest site', // @translate
@@ -558,17 +747,7 @@ class Module extends AbstractModule
                     'value' => $agreedTerms,
                 ],
             ])
-            ->add([
-                'name' => 'guest_send_email_moderated_registration',
-                'type' => Element\Checkbox::class,
-                'options' => [
-                    'element_group' => 'guest',
-                    'label' => 'Send an email to confirm registration after moderation (user should be activated first)', // @translate
-                ],
-                'attributes' => [
-                    'id' => 'guest_send_email_moderated_registration',
-                ],
-            ]);
+        ;
 
         if (!$user) {
             return;
@@ -581,6 +760,7 @@ class Module extends AbstractModule
             return;
         }
 
+        $fieldset = $form->get('user-information');
         $fieldset
             ->add([
                 'name' => 'guest_clear_token',
@@ -612,7 +792,7 @@ class Module extends AbstractModule
         }
 
         $inputFilter = $event->getParam('inputFilter');
-        $inputFilter->get('user-settings')
+        $inputFilter->get('user-information')
             ->add([
                 'name' => 'guest_send_email_moderated_registration',
                 'required' => false,
@@ -640,7 +820,7 @@ class Module extends AbstractModule
             return;
         }
 
-        $inputFilter->get('user-settings')
+        $inputFilter->get('user-information')
             ->add([
                 'name' => 'guest_clear_token',
                 'required' => false,
@@ -707,27 +887,44 @@ class Module extends AbstractModule
 
         $siteSettings = $services->get('Omeka\Settings\Site');
         $siteSettings->setTargetId($guestSite->id());
-        $config = $this->getConfig()['settings']['guest'];
+        $configModule = $this->getModuleConfig('settings');
         $subject = $siteSettings->get('guest_message_confirm_registration_email_subject')
             ?: $settings->get('guest_message_confirm_registration_email_subject');
         $body = $siteSettings->get('guest_message_confirm_registration_email')
             ?: $settings->get('guest_message_confirm_registration_email');
-        $subject = $subject ?: $config['guest_message_confirm_registration_email_subject'];
-        $body = $body ?: $config['guest_message_confirm_registration_email'];
+        $subject = $subject ?: $configModule['guest_message_confirm_registration_email_subject'];
+        $body = $body ?: $configModule['guest_message_confirm_registration_email'];
 
         // TODO Factorize creation of email.
+        // Build token_url for the email confirmation link.
+        $guestToken = $entityManager->getRepository(GuestToken::class)
+            ->findOneBy(['email' => $user->getEmail()], ['id' => 'DESC']);
+        $tokenUrl = null;
+        if ($guestToken) {
+            $urlHelper = $services->get('ViewHelperManager')->get('url');
+            $tokenUrl = $urlHelper('site/guest/anonymous', [
+                'site-slug' => $guestSite->slug(),
+                'action' => 'confirm-email',
+            ], [
+                'force_canonical' => true,
+                'query' => ['token' => $guestToken->getToken()],
+            ]);
+        }
+
         $data = [
             'main_title' => $settings->get('installation_title', 'Omeka S'),
             'site_title' => $guestSite->title(),
             'site_url' => $guestSite->siteUrl(null, true),
             'user_email' => $user->getEmail(),
             'user_name' => $user->getName(),
+            'token_url' => $tokenUrl,
         ];
         $subject = new PsrMessage($subject, $data);
         $body = new PsrMessage($body, $data);
 
+        /** @var \Common\Mvc\Controller\Plugin\SendEmail $sendMail */
         $sendEmail = $services->get('ControllerPluginManager')->get('sendEmail');
-        $result = $sendEmail($user->getEmail(), $subject, $body, $user->getName());
+        $result = $sendEmail((string) $body, $subject, [$user->getEmail() => $user->getName()]);
         if ($result) {
             $isSent = true;
             $message = new PsrMessage('The message of confirmation of the registration has been sent.'); // @translate
@@ -762,12 +959,17 @@ class Module extends AbstractModule
         }
 
         /** @var \Guest\Entity\GuestToken $guestToken */
-        $token = $entityManager->getRepository(GuestToken::class)
-            ->findOneBy(['email' => $user->getEmail()], ['id' => 'DESC']);
-        if (!$token || $token->isConfirmed()) {
+        $tokens = $entityManager->getRepository(GuestToken::class)
+            ->findBy(['email' => $user->getEmail()], ['id' => 'DESC']);
+
+        // Check the last token only.
+        if (!count($tokens) || (reset($tokens))->isConfirmed()) {
             return;
         }
-        $entityManager->remove($token);
+
+        foreach ($tokens as $token) {
+            $entityManager->remove($token);
+        }
         $entityManager->flush();
     }
 
@@ -813,6 +1015,72 @@ class Module extends AbstractModule
         $entityManager->flush();
     }
 
+    public function handleEasyAdminJobsForm(Event $event): void
+    {
+        /**
+         * @var \EasyAdmin\Form\CheckAndFixForm $form
+         * @var \Laminas\Form\Element\Radio $process
+         */
+        $form = $event->getTarget();
+        $fieldset = $form->get('module_tasks');
+        $process = $fieldset->get('process');
+        $valueOptions = $process->getValueOptions();
+        $valueOptions['guest_reset_agreement_terms'] = 'Guest: Reset terms agreement for all guests'; // @translate
+        $process->setValueOptions($valueOptions);
+
+        if (method_exists($form, 'addTaskSubjects')) {
+            $form->addTaskSubjects([
+                'guest_reset_agreement_terms' => [
+                    'name' => 'Guest: Terms agreement', // @translate
+                    'description' => 'Reset the terms of use agreement for all guest users.', // @translate
+                    'actions' => [
+                        'guest_reset_agreement_terms' => 'Reset', // @translate
+                    ],
+                ],
+            ]);
+        }
+        $fieldset
+            ->add([
+                'type' => \Laminas\Form\Fieldset::class,
+                'name' => 'guest_reset_agreement_terms',
+                'options' => [
+                    'label' => 'Options to reset agreement terms', // @translate
+                ],
+                'attributes' => [
+                    'class' => 'guest_reset_agreement_terms',
+                ],
+            ]);
+        $fieldset->get('guest_reset_agreement_terms')
+            ->add([
+                'name' => 'agreement',
+                'type' => \Common\Form\Element\OptionalRadio::class,
+                'options' => [
+                    'label' => 'Reset terms agreement for all guests', // @translate
+                    'info' => 'When terms and conditions are updated, you may want guests agree them one more time. Warning: to set false will impact all guests. So warn them some time before.', // @translate
+                    'value_options' => [
+                        'keep' => 'No change', // @translate
+                        'unset' => 'Set false', // @translate
+                        'set' => 'Set true', // @translate
+                    ],
+                ],
+                'attributes' => [
+                    'id' => 'guest_reset_agreement_terms-agreement',
+                    'value' => 'keep',
+                    'required' => false,
+                ],
+            ]);
+    }
+
+    public function handleEasyAdminJobs(Event $event): void
+    {
+        $process = $event->getParam('process');
+        if ($process === 'guest_reset_agreement_terms') {
+            $params = $event->getParam('params');
+            $event->setParam('job', \Guest\Job\GuestAgreement::class);
+            $event->setParam('args', $params['module_tasks']['guest_reset_agreement_terms'] ?? []);
+        }
+    }
+
     /**
      * Get the site of a user (option "guest_site").
      *
@@ -837,49 +1105,6 @@ class Module extends AbstractModule
         return $guestSite;
     }
 
-    /**
-     * Reset all guest agreements.
-     *
-     * @param bool $reset
-     */
-    protected function resetAgreements($reset): void
-    {
-        $services = $this->getServiceLocator();
-        $userSettings = $services->get('Omeka\Settings\User');
-        $entityManager = $services->get('Omeka\EntityManager');
-        $guests = $entityManager->getRepository(\Omeka\Entity\User::class)
-            ->findBy(['role' => Acl::ROLE_GUEST]);
-        foreach ($guests as $user) {
-            $userSettings->setTargetId($user->getId());
-            $userSettings->set('guest_agreed_terms', $reset);
-        }
-    }
-
-    /**
-     * Reset all guest agreements via sql (quicker for big base).
-     *
-     * @param ServiceLocatorInterface $services
-     * @param bool $reset
-     */
-    protected function resetAgreementsBySql(ServiceLocatorInterface $services, $reset): void
-    {
-        $reset = $reset ? 'true' : 'false';
-        $sql = <<<SQL
-DELETE FROM user_setting
-WHERE id="guest_agreed_terms";
-
-INSERT INTO user_setting (id, user_id, value)
-SELECT "guest_agreed_terms", user.id, "$reset"
-FROM user
-WHERE role="guest";
-SQL;
-        $connection = $services->get('Omeka\Connection');
-        $sqls = array_filter(array_map('trim', explode(';', $sql)));
-        foreach ($sqls as $sql) {
-            $connection->executeStatement($sql);
-        }
-    }
-
     protected function deactivateGuests(): void
     {
         $services = $this->getServiceLocator();
@@ -890,64 +1115,5 @@ SQL;
             $entityManager->persist($user);
         }
         $entityManager->flush();
-    }
-
-    /**
-     * Check if an old version of module GuestUser is installed.
-     *
-     * @throws \Omeka\Module\Exception\ModuleCannotInstallException
-     * @return bool
-     */
-    protected function checkOldGuestUser(): bool
-    {
-        $services = $this->getServiceLocator();
-        $hasGuestUser = false;
-        $hasOldGuestUser = false;
-
-        /** @var \Omeka\Module\Manager $moduleManager */
-        $moduleManager = $services->get('Omeka\ModuleManager');
-        /** @var \Omeka\Entity\Module $module */
-        $module = $moduleManager->getModule('GuestUser');
-        $hasGuestUser = (bool) $module;
-        if (!$hasGuestUser) {
-            return false;
-        }
-
-        $translator = $services->get('MvcTranslator');
-        $hasOldGuestUser = version_compare($module->getIni('version') ?? '', '3.3.5', '<');
-        if ($hasOldGuestUser) {
-            if ($module->getState() === \Omeka\Module\Manager::STATE_ACTIVE) {
-                $message = $translator
-                    ->translate('This module cannot be used at the same time as module GuestUser for versions lower than 3.3.5. So it should be upgraded first, or disabled (directly or in table "module" of the database). When ready, the users and settings will be upgraded for all versions.'); // @translate
-                throw new \Omeka\Module\Exception\ModuleCannotInstallException($message);
-            }
-        }
-
-        if (in_array($module->getState(), [
-            \Omeka\Module\Manager::STATE_INVALID_INI,
-            \Omeka\Module\Manager::STATE_INVALID_MODULE,
-            \Omeka\Module\Manager::STATE_INVALID_OMEKA_VERSION,
-            \Omeka\Module\Manager::STATE_NOT_FOUND,
-            \Omeka\Module\Manager::STATE_NOT_INSTALLED,
-        ])) {
-            return false;
-        }
-
-        $messenger = $services->get('ControllerPluginManager')->get('messenger');
-
-        $message = new \Omeka\Stdlib\Message(
-            'The module GuestUser is installed. Users and settings from this module are upgraded.' // @translate
-        );
-        $messenger->addSuccess($message);
-
-        $message = new \Omeka\Stdlib\Message(
-            'To upgrade customized templates from module GuestUser, see %sreadme%s.', // @translate
-            '<a href="https://gitlab.com/Daniel-KM/Omeka-S-module-Guest">',
-            '</a>'
-        );
-        $message->setEscapeHtml(false);
-        $messenger->addWarning($message);
-
-        return true;
     }
 }

@@ -35,16 +35,16 @@ class CustomizeRequest extends AbstractPlugin
      *
      * If you supply a string as the first arguments ($options) it will be used as the key for the Customization
      * and it will be added to this plugin.
-     * If you supply an options array/object that contains a key the Customization will also be added to the plugin.
+     * If you supply an options array that contains a key the Customization will also be added to the plugin.
      *
      * When no key is supplied the Customization cannot be added, in that case you will need to add it manually
      * after setting the key, by using the addCustomization method.
      *
-     * @param mixed $options
+     * @param string|array|null $options
      *
      * @return Customization
      */
-    public function createCustomization($options = null): Customization
+    public function createCustomization(string|array|null $options = null): Customization
     {
         if (\is_string($options)) {
             $fq = new Customization();
@@ -81,13 +81,13 @@ class CustomizeRequest extends AbstractPlugin
         $key = $customization->getKey();
 
         // check for non-empty key
-        if (0 === \strlen($key)) {
+        if (null === $key || 0 === \strlen($key)) {
             throw new InvalidArgumentException('A Customization must have a key value');
         }
 
         // check for a unique key
         if (\array_key_exists($key, $this->customizations)) {
-            //double add calls for the same customization are ignored, others cause an exception
+            // double add calls for the same customization are ignored, others cause an exception
             if ($this->customizations[$key] !== $customization) {
                 throw new InvalidArgumentException('A Customization must have a unique key value');
             }
@@ -252,13 +252,26 @@ class CustomizeRequest extends AbstractPlugin
     /**
      * Plugin init function.
      *
-     * Register event listeners
+     * Register event listeners.
      */
     protected function initPluginType()
     {
         $dispatcher = $this->client->getEventDispatcher();
         if (is_subclass_of($dispatcher, '\Symfony\Component\EventDispatcher\EventDispatcherInterface')) {
             $dispatcher->addListener(Events::POST_CREATE_REQUEST, [$this, 'postCreateRequest']);
+        }
+    }
+
+    /**
+     * Plugin cleanup function.
+     *
+     * Unregister event listeners.
+     */
+    public function deinitPlugin()
+    {
+        $dispatcher = $this->client->getEventDispatcher();
+        if (is_subclass_of($dispatcher, '\Symfony\Component\EventDispatcher\EventDispatcherInterface')) {
+            $dispatcher->removeListener(Events::POST_CREATE_REQUEST, [$this, 'postCreateRequest']);
         }
     }
 }

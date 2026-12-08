@@ -15,26 +15,27 @@ class PageMetadata extends AbstractHelper
     /**
      * Get metadata of the current page.
      *
-     * @param string|SitePageRepresentation $metadata
+     * The block Page Metadata may be needed for some metadata (attachments).
+     * Anyway, the use of the block Page Metadata is deprecated.
+     *
+     * @param string $metadata
      * @param SitePageRepresentation $page Current page if empty.
-     * @return \Omeka\Api\Representation\SitePageRepresentation|mixed|false
-     * False means that the current page does not have a page block metadata.
+     * @return \Omeka\Api\Representation\SitePageRepresentation|mixed|null
      */
-    public function __invoke($metadata = null, SitePageRepresentation $page = null)
+    public function __invoke(?string $metadata = null, ?SitePageRepresentation $page = null)
     {
-        if (is_object($metadata) && $metadata instanceof SitePageRepresentation) {
-            $page = $metadata;
-            $metadata = null;
-        } elseif (!$page) {
+        if (!$page) {
             $page = $this->currentPage();
             if (!$page) {
                 return null;
             }
         }
 
-        $block = $this->currentBlockMetadata($page);
-        return $block
-            ? $this->metadataBlock($metadata, $block)
-            : false;
+        $priorizeBlockMetadata = !in_array($metadata, $this->require['page_metadata'], true);
+        $block = $priorizeBlockMetadata
+            ? $this->currentBlockMetadata($page)
+            : null;
+
+        return $this->metadataBlock($metadata, $page, $block);
     }
 }

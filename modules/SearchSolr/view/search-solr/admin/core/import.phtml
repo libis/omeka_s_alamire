@@ -1,33 +1,35 @@
 <?php
 /**
  * @var \Laminas\View\Renderer\PhpRenderer $this
- * @var \SearchSolr\Api\Representation\SolrCoreRepresentation $solrCore
+ * @var \SearchSolr\Stdlib\SolrCore $solrCore
  * @var \SearchSolr\Form\Admin\SolrCoreMappingImportForm $form
  */
 
-$translate = $this->plugin('translate');
-$url = $this->plugin('url');
+$plugins = $this->getHelperPluginManager();
+$url = $plugins->get('url');
+$assetUrl = $plugins->get('assetUrl');
+$translate = $plugins->get('translate');
+$hyperlink = $plugins->get('hyperlink');
 
 $form->prepare();
+
+$this->headLink()
+    ->appendStylesheet($assetUrl('css/search-solr-admin.css', 'SearchSolr'));
+
+$this->htmlElement('body')->appendAttribute('class', 'solr-cores import');
 ?>
 
-<?= $this->pageTitle($translate('Import Solr core mapping')) ?>
+<?= $this->pageTitle($translate('Import mapping'), 1, $translate('Solr core')) ?>
 
 <div id="page-actions">
-    <?php $exportUrl = $url('admin/search/solr/core-id', [
-        'id' => $solrCore->id(),
-        'action' => 'export',
-    ]); ?>
-    <a class="button" href="<?= $exportUrl ?>" title="<?= $translate('Export maps for easier spreadsheet mapping.') ?>"><?= $translate('Export mapping') ?></a>
-    <button type="submit" form="<?= $form->getAttribute('id') ?>"><?= $translate('Submit') ?></button>
+    <a class="button" href="<?= $solrCore->adminUrl('export') ?>" title="<?= $translate('Export maps for easier spreadsheet mapping.') ?>"><?= $translate('Export mapping') ?></a>
+    <button type="submit" class="button" form="<?= $form->getAttribute('id') ?>"><?= $translate('Submit') ?></button>
 </div>
 
-<nav class="breadcrumbs">
-    <?= $this->hyperlink($translate('Search'), $this->url('admin/search')) ?>
-    <?= $this->hyperlink($translate('Solr cores'), $this->url('admin/search/solr')) ?>
-    <span>
-    <?= sprintf($translate('Import mapping for core "%s"'), $solrCore->name()) ?>
-    </span>
+<nav class="breadcrumbs" aria-label="<?= $translate('Breadcrumb') ?>">
+    <?= $hyperlink($translate('Search'), $url('admin/search-manager')) ?>
+    <?= $hyperlink($solrCore->name(), $solrCore->adminUrl()) ?>
+    <span aria-current="page"><?= $translate('Import mapping') ?></span>
 </nav>
 
 <p>

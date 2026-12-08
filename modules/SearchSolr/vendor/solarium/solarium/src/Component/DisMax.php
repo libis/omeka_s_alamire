@@ -17,7 +17,7 @@ use Solarium\Exception\InvalidArgumentException;
 /**
  * DisMax component.
  *
- * @see https://lucene.apache.org/solr/guide/the-dismax-query-parser.html
+ * @see https://solr.apache.org/guide/the-dismax-query-parser.html
  */
 class DisMax extends AbstractComponent
 {
@@ -237,7 +237,7 @@ class DisMax extends AbstractComponent
     {
         $this->setOption('tie', $tie);
 
-        return  $this;
+        return $this;
     }
 
     /**
@@ -271,11 +271,11 @@ class DisMax extends AbstractComponent
     /**
      * Get BoostQuery option.
      *
-     * @param string $key
+     * @param string|null $key
      *
      * @return string|null
      */
-    public function getBoostQuery(string $key = null): ?string
+    public function getBoostQuery(?string $key = null): ?string
     {
         if (null !== $key) {
             if (\array_key_exists($key, $this->boostQueries)) {
@@ -313,11 +313,11 @@ class DisMax extends AbstractComponent
 
         $key = $boostQuery->getKey();
 
-        if (0 === \strlen($key)) {
+        if (null === $key || 0 === \strlen($key)) {
             throw new InvalidArgumentException('A boostquery must have a key value');
         }
 
-        //double add calls for the same BQ are ignored, but non-unique keys cause an exception
+        // double add calls for the same BQ are ignored, but non-unique keys cause an exception
         if (\array_key_exists($key, $this->boostQueries) && $this->boostQueries[$key] !== $boostQuery) {
             throw new InvalidArgumentException('A boostquery must have a unique key value within a query');
         }

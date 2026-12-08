@@ -1,0 +1,55 @@
+<?php
+/**
+ * @var \Laminas\View\Renderer\PhpRenderer $this
+ * @var array $activeFacets List of active facets with keys value, count (null),
+ *   label, active (true), url and fieldLabel.
+ * @var array $options
+ */
+
+// Warning: when inactive, don't return anything, in particular don't return any space,
+// else it should be managed in facets.phtml.
+
+$plugins = $this->getHelperPluginManager();
+$escape = $plugins->get('escapeHtml');
+$translate = $plugins->get('translate');
+$escapeAttr = $plugins->get('escapeHtmlAttr');
+
+$texts = [
+    'from' => $translate('from %1$s'), // @translate
+    'to' => $translate('to %1$s'), // @translate
+    'default' => '%1$s',
+];
+?>
+
+<?php
+$mode = $options['facets_mode'] ?? 'link_remove';
+$showFieldLabel = $options['show_field_label'] ?? true;
+?>
+<?php $translateRemove = $translate('Remove facet "%1$s: %2$s"'); // @translate ?>
+<ul class="facets-active facets-active-mode-<?= $escapeAttr($mode) ?>" aria-label="<?= $escapeAttr($translate('Active facets')) ?>">
+    <?php foreach ($activeFacets as $name => $facetValues) foreach ($facetValues as $facetKey => $facetValue):
+        $fieldLabel = $translate($facetValue['fieldLabel']);
+        $valueText = sprintf($texts[$facetKey] ?? $texts['default'], $facetValue['label']);
+        $valueLabel = $escape($valueText);
+        $dataAttrs = sprintf(' data-facet-name="facet[%1$s][%2$s]" data-facet-value="%3$s"',
+            $escapeAttr($name),
+            is_numeric($facetKey) ? '' : $escapeAttr($facetKey),
+            $escapeAttr($facetValue['value'])
+        );
+        $removeLabel = $escapeAttr(sprintf($translateRemove, $fieldLabel, $valueText));
+    ?>
+    <li class="facet-active">
+        <?php if ($showFieldLabel): ?>
+        <span class="facet-active-label"><?= $escape($fieldLabel) ?></span>
+        <?php endif; ?>
+        <?php if ($mode === 'readonly'): ?>
+        <span class="facet-active-value"<?= $dataAttrs ?>><?= $valueLabel ?></span>
+        <?php elseif ($mode === 'link_remove'): ?>
+        <span class="facet-active-value"<?= $dataAttrs ?>><?= $valueLabel ?></span>
+        <a class="facet-active-remove" href="<?= $escapeAttr($facetValue['url']) ?>" aria-label="<?= $removeLabel ?>"><span aria-hidden="true">🗙</span></a>
+        <?php else: ?>
+        <a class="facet-active-value facet-active-remove" href="<?= $escapeAttr($facetValue['url']) ?>" aria-label="<?= $removeLabel ?>"<?= $dataAttrs ?>><?= $valueLabel ?></a>
+        <?php endif; ?>
+    </li>
+    <?php endforeach; ?>
+</ul>

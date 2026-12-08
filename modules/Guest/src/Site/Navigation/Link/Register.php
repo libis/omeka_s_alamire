@@ -1,4 +1,5 @@
 <?php declare(strict_types=1);
+
 namespace Guest\Site\Navigation\Link;
 
 use Omeka\Api\Representation\SiteRepresentation;
@@ -9,7 +10,7 @@ class Register implements LinkInterface
 {
     public function getName()
     {
-        return 'Guest Register'; // @translate
+        return 'Guest: Register'; // @translate
     }
 
     public function getFormTemplate()
@@ -19,10 +20,6 @@ class Register implements LinkInterface
 
     public function isValid(array $data, ErrorStore $errorStore)
     {
-        if (!isset($data['label'])) {
-            $errorStore->addError('o:navigation', sprintf('Invalid navigation: link without label (%s)', $this->getName())); // @translate
-            return false;
-        }
         return true;
     }
 

@@ -15,9 +15,9 @@ namespace Solarium\QueryType\ManagedResources\Query\Synonyms;
 class Synonyms
 {
     /**
-     * @var string
+     * @var string|null
      */
-    protected $term = '';
+    protected $term = null;
 
     /**
      * @var array
@@ -27,23 +27,35 @@ class Synonyms
     /**
      * Get the term.
      *
-     * @return string
+     * @return string|null
      */
-    public function getTerm(): string
+    public function getTerm(): ?string
     {
         return $this->term;
     }
 
     /**
-     * Set the term.
+     * Set the term for a single mapping.
      *
      * @param string $term
      *
-     * @return self
+     * @return self Provides fluent interface
      */
     public function setTerm(string $term): self
     {
         $this->term = $term;
+
+        return $this;
+    }
+
+    /**
+     * Remove the term. This reverts to symmetrical synonyms.
+     *
+     * @return self Provides fluent interface
+     */
+    public function removeTerm(): self
+    {
+        $this->term = null;
 
         return $this;
     }
@@ -61,7 +73,7 @@ class Synonyms
      *
      * @param array $synonyms
      *
-     * @return self
+     * @return self Provides fluent interface
      */
     public function setSynonyms(array $synonyms): self
     {

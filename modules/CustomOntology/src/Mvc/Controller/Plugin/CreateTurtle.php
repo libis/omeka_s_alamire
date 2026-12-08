@@ -1,4 +1,5 @@
 <?php declare(strict_types=1);
+
 namespace CustomOntology\Mvc\Controller\Plugin;
 
 use Laminas\Mvc\Controller\Plugin\AbstractPlugin;
@@ -158,6 +159,6 @@ TURTLE;
             "\r" => '\\r',
             "\n" => '\\n',
         ];
-        return str_replace(array_keys($replace), array_values($replace), $string);
+        return strtr($string, $replace);
     }
 }

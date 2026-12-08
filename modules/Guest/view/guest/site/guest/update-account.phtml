@@ -9,6 +9,12 @@
 $plugins = $this->getHelperPluginManager();
 $assetUrl = $plugins->get('assetUrl');
 $translate = $plugins->get('translate');
+$pageTitle = $plugins->get('pageTitle');
+
+$breadcrumbs = $plugins->has('breadcrumbs') ? $plugins->get('breadcrumbs') : null;
+$guestNavigation = $plugins->get('guestNavigation')();
+
+$hasGuestNav = (bool) $guestNavigation->getContainer()->count();
 
 $script = <<<'JS'
 $(document).ready( function() {
@@ -27,18 +33,29 @@ $this->headScript()
     ->appendScript($script);
 
 $this->htmlElement('body')->appendAttribute('class', 'guest account');
+
 $form->prepare();
 ?>
 
+<?php if ($breadcrumbs && !$hasGuestNav): ?>
+<?= $breadcrumbs() ?>
+<?php endif; ?>
+
+<?php if ($hasGuestNav): ?>
+<nav class="navigation-guest">
+    <?= $guestNavigation->menu()->renderMenu() ?>
+</nav>
+<?php endif; ?>
+
 <?= $this->messages() ?>
 
-<?= $this->pageTitle($this->label) ?>
+<?= $pageTitle($this->label) ?>
 
 <?= $this->form()->openTag($form) ?>
 <?= $this->formCollection($form, false) ?>
 <?php $this->trigger('view.add.form.after'); ?>
 <div id="page-actions">
-    <button type="submit"><?= $translate('Update') ?></button>
+    <button type="submit" class="button"><?= $translate('Update') ?></button>
 </div>
 <?= $this->form()->closeTag() ?>
 

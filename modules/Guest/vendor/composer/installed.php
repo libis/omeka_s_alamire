@@ -1,20 +1,20 @@
 <?php return array(
     'root' => array(
-        'name' => '__root__',
+        'name' => 'daniel-km/omeka-s-module-guest',
         'pretty_version' => 'dev-master',
         'version' => 'dev-master',
-        'reference' => '9e6e57197ab35e9768da73bd1518c35eb7ede32c',
-        'type' => 'library',
+        'reference' => '58692217866c5d93b26e978799b5322da10bbeda',
+        'type' => 'omeka-s-module',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
         'dev' => false,
     ),
     'versions' => array(
-        '__root__' => array(
+        'daniel-km/omeka-s-module-guest' => array(
             'pretty_version' => 'dev-master',
             'version' => 'dev-master',
-            'reference' => '9e6e57197ab35e9768da73bd1518c35eb7ede32c',
-            'type' => 'library',
+            'reference' => '58692217866c5d93b26e978799b5322da10bbeda',
+            'type' => 'omeka-s-module',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
             'dev_requirement' => false,

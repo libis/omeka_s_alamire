@@ -13,7 +13,9 @@ use Omeka\Site\BlockLayout\AbstractBlockLayout;
 use Omeka\Stdlib\ErrorStore;
 
 /**
- * This block is copied in \Internationalisation\Site\BlockLayout\MirrorPage.
+ * Copy in:
+ * @see \BlockPlus\Site\BlockLayout\MirrorPage
+ * @see \Internationalisation\Site\BlockLayout\MirrorPage
  */
 class MirrorPage extends AbstractBlockLayout
 {
@@ -42,7 +44,7 @@ class MirrorPage extends AbstractBlockLayout
 
     public function onHydrate(SitePageBlock $block, ErrorStore $errorStore): void
     {
-        $mirrorPage = (int) $block->getData()['page'] ?: $this->defaultSettings['page'];
+        $mirrorPage = (int) ($block->getData()['page'] ?? 0);
 
         if (empty($mirrorPage)) {
             $errorStore->addError('o:block[__blockIndex__][o:data][page]', 'A page should be selected to create a mirror page.'); // @translate
@@ -72,8 +74,8 @@ class MirrorPage extends AbstractBlockLayout
     public function form(
         PhpRenderer $view,
         SiteRepresentation $site,
-        SitePageRepresentation $page = null,
-        SitePageBlockRepresentation $block = null
+        ?SitePageRepresentation $page = null,
+        ?SitePageBlockRepresentation $block = null
     ) {
         // Factory is not used to make rendering simpler.
         $services = $site->getServiceLocator();
@@ -81,7 +83,7 @@ class MirrorPage extends AbstractBlockLayout
         $defaultSettings = $services->get('Config')['blockplus']['block_settings']['mirrorPage'];
         $blockFieldset = \BlockPlus\Form\MirrorPageFieldset::class;
 
-        $data = $block ? $block->data() + $defaultSettings : $defaultSettings;
+        $data = $block ? ($block->data() ?? []) + $defaultSettings : $defaultSettings;
 
         $dataForm = [];
         foreach ($data as $key => $value) {
@@ -107,12 +109,14 @@ class MirrorPage extends AbstractBlockLayout
         try {
             $response = $view->api()->read('site_pages', ['id' => $mirrorPage]);
         } catch (\Omeka\Api\Exception\NotFoundException $e) {
-            $view->logger()->err(sprintf(
-                'Mirror page block #%d of page "%s" of site "%s" should be updated: it refers to a removed page.', // @translate
-                $block->id(),
-                $block->page()->slug(),
-                $block->page()->site()->slug()
-            ));
+            $view->logger()->err(
+                'Mirror page block #{block_id} in site {site_slug} and page {page_slug} should be updated: it refers to a removed page.', // @translate
+                [
+                    'block_id' => $block->id(),
+                    'site_slug' => $block->page()->site()->slug(),
+                    'page_slug' => $block->page()->slug(),
+                ]
+            );
             return '';
         } catch (\Omeka\Api\Exception\PermissionDeniedException $e) {
             return '';
@@ -134,11 +138,11 @@ class MirrorPage extends AbstractBlockLayout
         $contentView->setVariable('pageViewModel', $contentView);
         try {
             return $view->render($contentView);
-        } catch (\Exception $e) {
-            $view->logger()->err(sprintf(
-                'Cannot render this mirror page for now: %s.', // @translate
-                $e
-            ));
+        } catch (\Throwable $e) {
+            $view->logger()->err(
+                'Cannot render this mirror page for now: {exception}.', // @translate
+                ['exception' => $e]
+            );
             return '';
         }
     }
@@ -154,6 +158,11 @@ class MirrorPage extends AbstractBlockLayout
         $services = $block->getServiceLocator();
         $status = $services->get('Omeka\Status');
         $routeMatch = $status->getRouteMatch();
+        // There may be no route match for a job in backend.
+        // TODO Fix indexing full text for mirror page with the job run from Bulk Import. Normally already done in core.
+        if (!$routeMatch) {
+            return '';
+        }
         $routeMatch
             ->setParam('site-slug', $site->slug())
             ->setParam('page-slug', $page->slug());
@@ -175,7 +184,7 @@ class MirrorPage extends AbstractBlockLayout
         // TODO Many blocks are not indexed. Why indexing them in mirror pages?
         try {
             return strip_tags($this->render($view, $block));
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return '';
         }
     }
@@ -188,7 +197,7 @@ class MirrorPage extends AbstractBlockLayout
      * @param array $blocks
      * @return bool
      */
-    protected function checkMirrorPage(SitePage $page, SitePage $mirrorPage)
+    protected function checkMirrorPage(SitePage $page, SitePage $mirrorPage): bool
     {
         if ($page->getId() === $mirrorPage->getId()) {
             return false;

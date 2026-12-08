@@ -83,6 +83,7 @@ class ValueFacet extends AbstractFacet
     /**
      * {@inheritdoc}
      */
+    #[\ReturnTypeWillChange]
     public function jsonSerialize()
     {
         return array_filter([

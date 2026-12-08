@@ -1,0 +1,14 @@
+<?php
+/**
+ * @var \Laminas\View\Renderer\PhpRenderer $this
+ * @var \Omeka\Api\Representation\SitePageBlockRepresentation $block
+ * @var string $text
+ * @var string $slug
+ * @var int $level
+ */
+
+$escape = $this->plugin('escapeHtml');
+$escapeAttr = $this->plugin('escapeHtmlAttr');
+?>
+
+<h<?= (int) $level ?> id="<?= $escapeAttr($slug) ?>"><?= $escape($text) ?></h<?= (int) $level ?>>

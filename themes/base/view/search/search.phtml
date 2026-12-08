@@ -1,7 +1,7 @@
 <?php
 /*
  * Copyright BibLibre, 2016
- * Copyright Daniel Berthereau, 2017-2021
+ * Copyright Daniel Berthereau, 2017-2026
  *
  * This software is governed by the CeCILL license under French law and abiding
  * by the rules of distribution of free software.  You can use, modify and/ or
@@ -29,173 +29,220 @@
 
 /**
  * @var \Laminas\View\Renderer\PhpRenderer $this
- * @var \Omeka\Api\Representation\SiteRepresentation $site
- * @var \Search\Api\Representation\SearchPageRepresentation $searchPage
- * @var \Search\Query $query
- * @var \Search\Response $response
+ * @var \Omeka\Api\Representation\SiteRepresentation|null $site
+ * @var \AdvancedSearch\Api\Representation\SearchConfigRepresentation $searchConfig
+ * @var \Omeka\Api\Representation\ItemSetRepresentation|null $itemSet
+ * @var \AdvancedSearch\Query $query
+ * @var \AdvancedSearch\Response $response
+ *
  * For block layout:
- * @var string $heading Unused in current template.
  * @var bool $skipFormAction Remove action of the form, so it uses current page.
+ * @var bool $formAction Specific url for form action.
  */
 
 $plugins = $this->getHelperPluginManager();
-$translate = $plugins->get('translate');
-$translatePlural = $plugins->get('translatePlural');
-$assetUrl = $plugins->get('assetUrl');
+$url = $plugins->get('url');
 $partial = $plugins->get('partial');
-$api = $plugins->get('api');
+$escape = $plugins->get('escapeHtml');
+$assetUrl = $plugins->get('assetUrl');
+$translate = $plugins->get('translate');
+$hyperlink = $plugins->get('hyperlink');
+$easyMeta = $plugins->get('easyMeta');
+$formatNumber = $plugins->get('formatNumber');
+
+$breadcrumbs = $plugins->has('breadcrumbs') ? $plugins->get('breadcrumbs') : null;
+
 $vars = $this->vars();
 
-$isPartial = !$site;
-$skipFormAction = !empty($skipFormAction);
+$isAdmin = !isset($site);
+$setting = $plugins->get($isAdmin ? 'setting' : 'siteSetting');
 
-// Used in case of a redirect of item-set/show to search, when used like item/browse.
-$itemSetId = $this->params()->fromRoute('item-set-id');
-// TODO Use site item set ?
-$itemSet = $itemSetId ? $api->searchOne('item_sets', ['id' => $itemSetId])->getContent() : null;
+$filterLocale = (bool) $setting('filter_locale_values');
+$lang = $this->lang();
+$langValue = $filterLocale ? [$lang, ''] : null;
 
-$this->headLink()->appendStylesheet($assetUrl('css/search.css', 'AdvancedSearch'));
-$this->headScript()->appendFile($assetUrl('js/search.js', 'AdvancedSearch'), 'text/javascript', ['defer' => 'defer']);
+$variables = $vars->getArrayCopy();
 
+$isPartial = $skipFormAction = !empty($skipFormAction);
 
-$itemsCount = $response->getResourceTotalResults('items');
-$itemSetsCount = $response->getResourceTotalResults('item_sets');
+$documentCount = $response->getTotalResults();
+$displayParts = $searchConfig->setting('results', []);
+$displayPartsHeader = array_filter($displayParts, fn ($v) => in_array($v, ['header', 'both']));
+$displayPartsFooter = array_filter($displayParts, fn ($v) => in_array($v, ['footer', 'both']));
+$displayFacets = $searchConfig->subSetting('facet', 'position') ?: 'before';
+$autoscroll = !empty($searchConfig->subSetting('results', 'autoscroll'));
+
+if ($itemSet && $site) {
+    $redirectItemSets = $this->siteSetting('advancedsearch_item_sets_redirects', ['default' => 'browse']);
+    $redirectItemSet = $redirectItemSets[$itemSet->id()] ?? $redirectItemSets['default'] ?? 'browse';
+    $displayItemSet = $redirectItemSet !== 'first' || $response->getCurrentPage() <= 1;
+    $displayItemSets = false;
+} else {
+    $displayItemSet = false;
+    $displayItemSets = $this->params()->fromRoute('redirected') === 'item-sets';
+}
+
+$this->headLink()
+    ->prependStylesheet($assetUrl('vendor/chosen-js/chosen.css', 'Omeka'))
+    ->appendStylesheet($assetUrl('css/common-autocomplete.css', 'Common'))
+    ->appendStylesheet($assetUrl('css/search.css', 'AdvancedSearch'));
+// The filters are aligned on the grid of the fields, with the labels on the
+// left, in the admin board and in the default theme.
+if ($isAdmin || $site->theme() === 'default') {
+    $this->headLink()->appendStylesheet($assetUrl('css/search-grid.css', 'AdvancedSearch'));
+}
+$this->headScript()
+    ->appendFile($assetUrl('vendor/chosen-js/chosen.jquery.js', 'Omeka'), 'text/javascript', ['defer' => 'defer'])
+    ->appendFile($assetUrl('js/search.js', 'AdvancedSearch'), 'text/javascript', ['defer' => 'defer']);
+
+// Check if Mapping module is active and map display is enabled.
+$mapDisplayEnabled = (bool) $searchConfig->subSetting('results', 'map_display');
+$hasMappingModule = class_exists('Mapping\Module', false);
+$showMapView = $mapDisplayEnabled && $hasMappingModule && !$isAdmin;
+
+if ($showMapView) {
+    // Include Mapping module assets for map view.
+    $this->headLink()
+        ->appendStylesheet($assetUrl('node_modules/leaflet/dist/leaflet.css', 'Mapping'))
+        ->appendStylesheet($assetUrl('node_modules/leaflet.markercluster/dist/MarkerCluster.css', 'Mapping'))
+        ->appendStylesheet($assetUrl('node_modules/leaflet.markercluster/dist/MarkerCluster.Default.css', 'Mapping'))
+        ->appendStylesheet($assetUrl('node_modules/leaflet.fullscreen/Control.FullScreen.css', 'Mapping'))
+        ->appendStylesheet($assetUrl('css/mapping.css', 'Mapping'));
+    $this->headScript()
+        ->appendFile($assetUrl('node_modules/leaflet/dist/leaflet.js', 'Mapping'))
+        ->appendFile($assetUrl('node_modules/leaflet.markercluster/dist/leaflet.markercluster-src.js', 'Mapping'))
+        ->appendFile($assetUrl('node_modules/leaflet-providers/leaflet-providers.js', 'Mapping'))
+        ->appendFile($assetUrl('node_modules/leaflet.fullscreen/Control.FullScreen.js', 'Mapping'))
+        ->appendFile($assetUrl('node_modules/Leaflet.Deflate/dist/L.Deflate.js', 'Mapping'))
+        ->appendFile($assetUrl('js/MappingModule.js', 'Mapping'))
+        ->appendFile($assetUrl('js/control.fit-bounds.js', 'Mapping'));
+
+    // Build URLs for Mapping API endpoints.
+    $mappingFeaturesUrl = $url('site/mapping', ['controller' => 'index', 'action' => 'get-features'], true);
+    $mappingPopupUrl = $url('site/mapping', ['controller' => 'index', 'action' => 'get-feature-popup-content'], true);
+    $mappingBasemapProvider = $this->siteSetting('mapping_basemap_provider') ?: 'OpenStreetMap.Mapnik';
+    $mappingDisableClustering = $this->siteSetting('mapping_disable_clustering') ? '1' : '0';
+}
 ?>
 
-<?php
-$auth = true;
-/*if(!$this->identity()):  
-  echo "<script>location.href='".$site->url()."/guest/login';</script>";
-  echo "Please log in to access this page";
-  $auth = false;
-endif;   
-*/
-?>
-
-<?php if($auth):?>
-    <?php if (empty($isPartial)): ?>
-    <div id="search-page">
-    <?php endif; ?>
-
-    <div class="facet-filter-nav">
-        <div class="filter-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-                <path d="M3.9 54.9C10.5 40.9 24.5 32 40 32l432 0c15.5 0 29.5 8.9 36.1 22.9s4.6 30.5-5.2 42.5L320 320.9 320 448c0 12.1-6.8 23.2-17.7 28.6s-23.8 4.3-33.5-3l-64-48c-8.1-6-12.8-15.5-12.8-25.6l0-79.1L9 97.3C-.7 85.4-2.8 68.8 3.9 54.9z" fill="none" stroke="black" transform="scale(0.9) translate(25,25)"/>
-            </svg>
-        </div>
-        <a role="button" class="close-icon">
-            <span></span>
-            <span></span>
-        </a>
-    </div>
-
-    <?php if ($itemSet): ?>
-
-        <?php
-        $vars->offsetSet('itemSet', $itemSet);
-        $vars->offsetSet('resourceType', 'item_sets'); // TODO Check if really needed.
-        $this->htmlElement('body')->appendAttribute('class', 'page search-page item-set resource browse');
-        ?>
-        <?= $this->pageTitle($itemSet->displayTitle(), 2) ?>
-        <h3><?= $translate('Item set') ?></h3>
-        <div class="metadata">
-            <?= $itemSet->displayValues() ?>
-        </div>
-        <div class="item-set-items">
-            <h3><?= $translate('Items') ?></h3>
-        </div>
-
-    <?php else: ?>
-
-        <?php $this->htmlElement('body')->appendAttribute('class', 'page search-page resource browse'); ?>
-
-            <h2 style="margin-bottom:0.5rem;"><?= $translate('Browse & search').' ('.$itemsCount.')'; ?></h2>
-            <h3 style="font-weight:bold;"><?= $translate('Search') ?></h3>
-
-    <?php endif; ?>
-
-    <?= $this->searchForm($searchPage, null, $skipFormAction) ?>
-
-    <?php if (isset($response)): ?>
-    <div class="search-page">
-
-            <?php if ($response->getTotalResults()): ?>
-                <?= $partial('search/facets', [
-                    'searchPage' => $searchPage,
-                    'query' => $query,
-                    'response' => $response,
-                    'itemSet' => $itemSet,
-                ]) ?>
-                <?= $partial('search/results-header', [
-                    'searchPage' => $searchPage,
-                    'query' => $query,
-                    'response' => $response,
-                ]) ?>
-
-                <?= $partial('search/resource-list', [
-                    'site' => $site,
-                    'title' => sprintf($translatePlural('%s item set', '%s item sets', $itemSetsCount), $itemSetsCount),
-                    'response' => $response,
-                    'resourceName' => 'item_sets',
-                ]) ?>
-                
-                <?= $partial('search/resource-list', [
-                    'site' => $site,
-                    'title' => sprintf($translatePlural('%s item', '%s items', $itemsCount), $itemsCount),
-                    'response' => $response,
-                    'resourceName' => 'items',
-                ]) ?>
-
-                <?= $partial('search/results-footer', [
-                    'searchPage' => $searchPage,
-                    'query' => $query,
-                    'response' => $response,
-                ]) ?>
-
-            <?php else: ?>
-
-                <div class="noresults">
-                    <?php if (empty($query) && !$itemSet): ?>
-                    <?= $translate('Fill a query and get results.') ?>
-                    <?php elseif (empty($query) && $itemSet): ?>
-                    <?= $translate('This item set has no items.') ?>
-                    <?php else: ?>
-                    <?= $translate('Your query returned no results') ?>
-                    <?php endif; ?>
-                </div>
-
+<?php if (empty($isPartial)): ?>
+<?php if ($searchConfig->subSetting('results', 'breadcrumbs')): ?>
+<?php if ($breadcrumbs): ?>
+    <?= $breadcrumbs() ?>
+<?php else: ?>
+<div class="breadcrumbs-parent">
+    <nav id="breadcrumb" class="breadcrumbs" aria-label="<?= $translate('Breadcrumbs') ?>">
+        <ul>
+            <?php if (!$isAdmin): ?>
+            <li><?= $hyperlink($translate('Home'), $site->siteUrl()) ?></li>
             <?php endif; ?>
+            <?php if ($itemSet): ?>
+            <li><?= $hyperlink($translate('Collections'), $url($isAdmin ? 'admin/default' : 'site/resource', ['controller' => 'item-set', 'action' => 'browse'], true)) ?></li>
+            <?php // It may be a span or a link + search. ?>
+            <li><span aria-current="page"><?= $escape($itemSet->displayTitle(null, $langValue)) ?></span></li>
+            <?php /*
+            <li><?= $hyperlink($itemSet->displayTitle(null, $langValue), $isAdmin ? $itemSet->adminUrl() : $itemSet->siteUrl($site->slug())) ?></li>
+            */ ?>
+            <?php else: ?>
+            <li><span aria-current="page"><?= $escape($translate('Search')) ?></span></li>
+            <?php endif; ?>
+        </ul>
+    </nav>
+</div>
+<?php endif; ?>
+<?php endif; ?>
 
-        
+<div id="search-page">
+<?php endif; // End NOT partial. ?>
 
+    <?php
+    if ($query->isBrowse()) {
+        // No search query.
+        $mainTitle = $translate($searchConfig->subSetting('results', 'label_default') ?: 'Search');
+    } else {
+        $mainTitle = $response->getTotalResults()
+            ? $translate($searchConfig->subSetting('results', 'label_results') ?: 'Search results')
+            : $translate($searchConfig->subSetting('results', 'label_no_results') ?: 'No results');
+    }
+
+    $this->htmlElement('body')->appendAttribute('class', 'search-page resource browse');
+    ?>
     
-    </div>
+    <h2>Browse & search (<?= $documentCount ?>)</h2>  
+    <h3><?= $mainTitle ?></h3>
 
-    <?php else: ?>
+<?= $searchConfig->renderForm(['template' => null, 'skip_form_action' => $skipFormAction, 'form_action' => $formAction ?? null]) ?>
 
-    <div class="search-results-wrapper">
-        <div class="search-results">
-            <div class="noresults"><?= $translate('An error occured and your query returned no results.') ?></div>
+<div class="search-results-wrapper">
+
+    <?php if ($displayFacets === 'before'): ?>
+    <aside class="search-facets" aria-label="<?= $this->escapeHtmlAttr($translate('Facets')) ?>">
+        <?= $partial('search/facets-list') ?>
+    </aside>
+    <?php endif; ?>
+
+    <div id="search-results" class="search-results" role="region" aria-label="<?= $this->escapeHtmlAttr($translate('Search results')) ?>" aria-live="polite" aria-busy="false"<?php if ($autoscroll && !empty($query)): ?> data-autoscroll="1"<?php endif; ?>>
+
+        <?php if ($displayPartsHeader): ?>
+        <div class="search-results-part search-results-header">
+            <?= $partial('search/results-header-footer', $variables + ['resultPart' => 'header']) ?>
         </div>
-    </div>
+        <?php endif; ?>
 
-    <?php endif; ?>
+        <?php $this->trigger('view.browse.before'); ?>
 
-    <?php if (empty($isPartial)): ?>
+        <?php if ($documentCount): ?>
+
+        <div class="search-results-part search-results-list">
+            <?php foreach (array_filter($response->getResourceTotalResults()) as $resourceType => $count): ?>
+            <?= $partial('search/results', $variables + ['resourceType' => $resourceType]) ?>
+            <?php endforeach; ?>
+        </div>        
+
+        <?php else: ?>
+
+        <div class="noresults">
+            <?php if (empty($query) && !$itemSet): ?>
+            <?= $translate('Fill a query and get results.') ?>
+            <?php elseif (empty($query) && $itemSet): ?>
+            <?= $translate('This item set has no items.') ?>
+            <?php else: ?>
+            <?php if (in_array($searchConfig->subSetting('results', 'search_filters', 'header'), ['header', 'both'])): ?>
+            <div class="search-results-part search-results-header">
+                <?= $searchConfig->renderSearchFilters($query, ['template' => 'common/search-filters-links']) ?>
+            </div>
+            <?php endif; ?>
+            <?= $translate('The query returned no results') ?>
+            <?php endif; ?>
+        </div>
+
+        <?php endif; ?>
+
+        <?php $this->trigger('view.browse.after'); ?>
+
+        <?php if ($displayPartsFooter): ?>
+        <div class="search-results-part search-results-footer">
+            <?= $partial('search/results-header-footer', $variables + ['resultPart' => 'footer']) ?>
+        </div>
+        <?php endif; ?>
+
     </div>
-    <?php endif; ?>
-<?php endif;?>    
+</div>
+
+<?php if (empty($isPartial)): ?>
+</div>
+<?php endif; ?>
 <script>
     $( document ).ready(function() {
-        $('.facets-group').appendTo('.filter-nav');
+        $('.search-facets').appendTo('.filter-nav');
     });
 
-    $('#form-search').find('.inputs').each(function (index) {
+    /*$('#form-search').find('.inputs').each(function (index) {
         if (index === 1) {
           var button2 = "<a href='<?php echo $site->url();?>/s/start/search' style='padding: 0.74rem;line-height: 1.5;font-size:0.75em;height: 3.8em;border-radius:0;' class='button is-outlined is-primary is-small'>Reset</a>";
           $(this).append(button2);
         }        
-    });
+    });*/
 
     $(".facet-active").on("click touchstart", function(e) {
         e.preventDefault();

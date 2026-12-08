@@ -18,7 +18,7 @@ use Omeka\View\Helper\UserBar;
  * Copy:
  * @see \AdvancedSearch\View\Helper\UserBarDelegator
  * @see \Guest\View\Helper\UserBarDelegator
- * @see \GuestPrivateRole\View\Helper\UserBarDelegator
+ * @see \GuestPrivate\View\Helper\UserBarDelegator
  */
 class UserBarDelegator extends UserBar
 {
@@ -51,15 +51,23 @@ class UserBarDelegator extends UserBar
             return '';
         }
 
+        /** @var \Omeka\Entity\User $user */
         $user = $view->identity();
         if ($showUserBar != 1 && !$user) {
             return '';
         }
 
+        $locale = null;
+
+        $hasAdminRights = $user && $view->userIsAllowed('Omeka\Controller\Admin\Index', 'index');
+        if (!$hasAdminRights && !$view->siteSetting('guest_show_user_bar_for_guest')) {
+            return '';
+        }
+
         if ($user) {
-            $hasAdminRights = $view->userIsAllowed('Omeka\Controller\Admin\Index', 'index');
             if ($hasAdminRights) {
-                $links = $this->links($view, $site, $user);
+                $locale = $view->userSetting('locale', null, $user->getId()) ?: ($view->setting('locale') ?: null);
+                $links = $this->links($view, $site, $user, $locale);
                 $partialName = $partialName ?: self::PARTIAL_NAME;
             } else {
                 $links = [];
@@ -76,13 +84,14 @@ class UserBarDelegator extends UserBar
                 'site' => $site,
                 'user' => $user,
                 'links' => $links,
+                'userLocale' => $locale,
             ]
         );
     }
 
-    protected function links(RendererInterface $view, SiteRepresentation $site, User $user)
+    protected function links(RendererInterface $view, SiteRepresentation $site, User $user, ?string $locale = null)
     {
-        $links = parent::links($view, $site, $user);
+        $links = parent::links($view, $site, $user, $locale);
         // If already filled (board, site and something), don't change them.
         if (!$links || count($links) > 2) {
             return $links;
@@ -92,9 +101,9 @@ class UserBarDelegator extends UserBar
         $params = $view->params()->fromRoute();
         $controller = $params['__CONTROLLER__'] ?? $params['controller'] ?? null;
         $controllers = [
-            'AdvancedSearch\Controller\SearchController' => 'advanced-search', // @ŧranslate
+            'AdvancedSearch\Controller\SearchController' => 'advanced-search',
             // Deprecated.
-            'AdvancedSearch\Controller\IndexController' => 'advanced-search', // @ŧranslate
+            'AdvancedSearch\Controller\IndexController' => 'advanced-search',
         ];
 
         if (!isset($controllers[$controller])) {
@@ -105,7 +114,7 @@ class UserBarDelegator extends UserBar
         /** @var \Omeka\Permissions\Acl $acl */
         $acl = $site->getServiceLocator()->get('Omeka\Acl');
         if (!$acl->isAdminRole($user->getRole())) {
-            return;
+            return $links;
         }
 
         $plugins = $view->getHelperPluginManager();
@@ -114,17 +123,23 @@ class UserBarDelegator extends UserBar
 
         // The resource is used only to create a class in partial.
         $links[] = [
-            'resource' => 'advanced-search',
+            // Don't use class "advanced-search" that is used in theme.
+            'resource' => 'advanced-search-config',
             'action' => 'browse',
-            'text' => $translate('Search manager'), // @translate
-            'url' => $url('admin/search'),
+            'text' => $translate('Search manager', null, $locale), // @translate
+            'url' => $url('admin/search-manager'),
         ];
 
         $links[] = [
-            'resource' => 'advanced-search',
+            'resource' => 'advanced-search-config',
             'action' => 'browse',
-            'text' => $translate('Search config'), // @translate
-            'url' => $url('admin/search/config-id', ['id' => $params['id'], 'action' => 'configure']),
+            'text' => $translate('Search config', null, $locale), // @translate
+            // The page "configure" was merged into "edit" in AdvancedSearch
+            // 3.4.61.
+            'url' => $url('admin/search-manager/config-id', [
+                'id' => $params['id'],
+                'action' => method_exists(\AdvancedSearch\Controller\Admin\SearchConfigController::class, 'configureAction') ? 'configure' : 'edit',
+            ]),
         ];
 
         return $links;

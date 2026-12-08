@@ -14,7 +14,7 @@ class SearchPaginationPerPageSelector extends AbstractHelper
     protected $partial = 'search/pagination-per-page-selector';
 
     /**
-     * Option $asUrls allows to include the select in the main form or not.
+     * Option $asUrl allows to include the select in the main form or not.
      * When set, a js reloads the page directly.
      * Anyway, the js can rebuild the url from the values.
      * @todo To avoid a js, a css select (replace select by ul/li + a) can be created in theme.
@@ -79,7 +79,7 @@ class SearchPaginationPerPageSelector extends AbstractHelper
         $optionsWithUrl = [];
         foreach ($options as $perPage => $label) {
             $perPage = (int) $perPage;
-            $url = $currentUrl . '?' . http_build_query(['page' => 1, 'per_page' => $perPage] + $currentQuery, '', '&', PHP_QUERY_RFC3986);
+            $url = $currentUrl . '?' . strtr(http_build_query(['page' => 1, 'per_page' => $perPage] + $currentQuery, '', '&', PHP_QUERY_RFC3986), ['%5B' => '[', '%5D' => ']']);
             $optionsWithUrl[$perPage] = [
                 'value' => $perPage,
                 // The label is automatically translated by Laminas.

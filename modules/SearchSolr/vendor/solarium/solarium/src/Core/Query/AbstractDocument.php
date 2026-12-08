@@ -12,7 +12,7 @@ namespace Solarium\Core\Query;
 /**
  * Document base functionality, used by readonly and readwrite documents.
  */
-abstract class AbstractDocument implements DocumentInterface, \IteratorAggregate, \Countable, \ArrayAccess
+abstract class AbstractDocument implements DocumentInterface, \IteratorAggregate, \Countable, \ArrayAccess, \JsonSerializable
 {
     /**
      * All fields in this document.
@@ -125,10 +125,17 @@ abstract class AbstractDocument implements DocumentInterface, \IteratorAggregate
      *
      * @param mixed $offset
      *
-     * @return mixed|null
+     * @return mixed
      */
+    #[\ReturnTypeWillChange]
     public function offsetGet($offset)
     {
         return $this->__get($offset);
     }
+
+    /**
+     * {@inheritdoc}
+     */
+    #[\ReturnTypeWillChange]
+    abstract public function jsonSerialize();
 }

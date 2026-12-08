@@ -4,27 +4,32 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitf82bfd843bab4428b37b66a522114b49
+class ComposerStaticInit5f74b8469ac7bdbcddf8db31fd9ca9bc
 {
     public static $prefixLengthsPsr4 = array (
-        'C' => 
+        'C' =>
         array (
             'CustomOntology\\' => 15,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'CustomOntology\\' => 
+        'CustomOntology\\' =>
         array (
             0 => __DIR__ . '/../..' . '/src',
         ),
     );
 
+    public static $classMap = array (
+        'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
+    );
+
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitf82bfd843bab4428b37b66a522114b49::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitf82bfd843bab4428b37b66a522114b49::$prefixDirsPsr4;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit5f74b8469ac7bdbcddf8db31fd9ca9bc::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit5f74b8469ac7bdbcddf8db31fd9ca9bc::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit5f74b8469ac7bdbcddf8db31fd9ca9bc::$classMap;
 
         }, null, ClassLoader::class);
     }

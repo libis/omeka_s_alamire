@@ -23,14 +23,16 @@ use Solarium\QueryType\Update\Query\Command\Delete as DeleteCommand;
 use Solarium\QueryType\Update\Query\Command\Optimize as OptimizeCommand;
 use Solarium\QueryType\Update\Query\Command\RawXml as RawXmlCommand;
 use Solarium\QueryType\Update\Query\Command\Rollback as RollbackCommand;
-use Solarium\QueryType\Update\RequestBuilder;
+use Solarium\QueryType\Update\RequestBuilder\Cbor as CborRequestBuilder;
+use Solarium\QueryType\Update\RequestBuilder\Json as JsonRequestBuilder;
+use Solarium\QueryType\Update\RequestBuilder\Xml as XmlRequestBuilder;
 use Solarium\QueryType\Update\ResponseParser;
 use Solarium\QueryType\Update\Result;
 
 /**
  * Update query.
  *
- * Can be used to send multiple update commands to solr, e.g. add, delete,
+ * Can be used to send multiple update commands to Solr, e.g. add, delete,
  * rollback, commit, optimize.
  * Multiple commands of any type can be combined into a single update query.
  */
@@ -67,6 +69,21 @@ class Query extends BaseQuery
     const COMMAND_ROLLBACK = 'rollback';
 
     /**
+     * CBOR request format.
+     */
+    const REQUEST_FORMAT_CBOR = 'cbor';
+
+    /**
+     * JSON request format.
+     */
+    const REQUEST_FORMAT_JSON = 'json';
+
+    /**
+     * XML request format.
+     */
+    const REQUEST_FORMAT_XML = 'xml';
+
+    /**
      * Update command types.
      *
      * @var array
@@ -81,12 +98,24 @@ class Query extends BaseQuery
     ];
 
     /**
+     * Request formats.
+     *
+     * @var array
+     */
+    protected $requestFormats = [
+        self::REQUEST_FORMAT_CBOR => CborRequestBuilder::class,
+        self::REQUEST_FORMAT_JSON => JsonRequestBuilder::class,
+        self::REQUEST_FORMAT_XML => XmlRequestBuilder::class,
+    ];
+
+    /**
      * Default options.
      *
      * @var array
      */
     protected $options = [
         'handler' => 'update',
+        'requestformat' => self::REQUEST_FORMAT_JSON,
         'resultclass' => Result::class,
         'documentclass' => Document::class,
         'omitheader' => false,
@@ -113,13 +142,49 @@ class Query extends BaseQuery
     }
 
     /**
+     * Set the request format for this query.
+     *
+     * Use one of the REQUEST_FORMAT_* constants as value.
+     *
+     * @param string $requestFormat
+     *
+     * @throws InvalidArgumentException
+     *
+     * @return self Provides fluent interface
+     */
+    public function setRequestFormat(string $requestFormat): self
+    {
+        $requestFormat = strtolower($requestFormat);
+
+        if (!isset($this->requestFormats[$requestFormat])) {
+            throw new InvalidArgumentException(sprintf('Unsupported request format: %s', $requestFormat));
+        }
+
+        $this->setOption('requestformat', $requestFormat);
+
+        return $this;
+    }
+
+    /**
+     * Get the request format for this query.
+     *
+     * @return string
+     */
+    public function getRequestFormat(): string
+    {
+        return $this->getOption('requestformat');
+    }
+
+    /**
      * Get a requestbuilder for this query.
      *
-     * @return RequestBuilder
+     * @return RequestBuilderInterface
      */
     public function getRequestBuilder(): RequestBuilderInterface
     {
-        return new RequestBuilder();
+        $class = $this->requestFormats[$this->options['requestformat']];
+
+        return new $class();
     }
 
     /**
@@ -135,14 +200,14 @@ class Query extends BaseQuery
     /**
      * Create a command instance.
      *
-     * @param string $type
-     * @param array  $options
+     * @param string     $type
+     * @param array|null $options
      *
      * @throws InvalidArgumentException
      *
      * @return AbstractCommand
      */
-    public function createCommand(string $type, array $options = null): AbstractCommand
+    public function createCommand(string $type, ?array $options = null): AbstractCommand
     {
         $type = strtolower($type);
 
@@ -168,8 +233,8 @@ class Query extends BaseQuery
     /**
      * Add a command to this update query.
      *
-     * The command must be an instance of one of the Solarium\QueryType\Update_*
-     * classes.
+     * The command must be an instance of one of the
+     * Solarium\QueryType\Update\Query\Command\* classes.
      *
      * @param string|null     $key
      * @param AbstractCommand $command
@@ -233,12 +298,12 @@ class Query extends BaseQuery
      * If you need more control, like choosing a key for the command you need to
      * create you own command instance and use the add method.
      *
-     * @param string $query
-     * @param array  $bind  Bind values for placeholders in the query string
+     * @param string     $query
+     * @param array|null $bind  Bind values for placeholders in the query string
      *
      * @return self Provides fluent interface
      */
-    public function addDeleteQuery(string $query, array $bind = null): self
+    public function addDeleteQuery(string $query, ?array $bind = null): self
     {
         if (null !== $bind) {
             $query = $this->getHelper()->assemble($query, $bind);
@@ -311,12 +376,12 @@ class Query extends BaseQuery
      * create you own command instance and use the add method.
      *
      * @param DocumentInterface $document
-     * @param bool              $overwrite
-     * @param int               $commitWithin
+     * @param bool|null         $overwrite
+     * @param int|null          $commitWithin
      *
      * @return self Provides fluent interface
      */
-    public function addDocument(DocumentInterface $document, bool $overwrite = null, int $commitWithin = null): self
+    public function addDocument(DocumentInterface $document, ?bool $overwrite = null, ?int $commitWithin = null): self
     {
         return $this->addDocuments([$document], $overwrite, $commitWithin);
     }
@@ -327,13 +392,13 @@ class Query extends BaseQuery
      * If you need more control, like choosing a key for the command you need to
      * create you own command instance and use the add method.
      *
-     * @param array $documents
-     * @param bool  $overwrite
-     * @param int   $commitWithin
+     * @param array     $documents
+     * @param bool|null $overwrite
+     * @param int|null  $commitWithin
      *
      * @return self Provides fluent interface
      */
-    public function addDocuments(array $documents, bool $overwrite = null, int $commitWithin = null): self
+    public function addDocuments(array $documents, ?bool $overwrite = null, ?int $commitWithin = null): self
     {
         $add = new AddCommand();
 
@@ -356,13 +421,13 @@ class Query extends BaseQuery
      * If you need more control, like choosing a key for the command you need to
      * create you own command instance and use the add method.
      *
-     * @param bool $softCommit
-     * @param bool $waitSearcher
-     * @param bool $expungeDeletes
+     * @param bool|null $softCommit
+     * @param bool|null $waitSearcher
+     * @param bool|null $expungeDeletes
      *
      * @return self Provides fluent interface
      */
-    public function addCommit(bool $softCommit = null, bool $waitSearcher = null, bool $expungeDeletes = null): self
+    public function addCommit(?bool $softCommit = null, ?bool $waitSearcher = null, ?bool $expungeDeletes = null): self
     {
         $commit = new CommitCommand();
 
@@ -387,13 +452,13 @@ class Query extends BaseQuery
      * If you need more control, like choosing a key for the command you need to
      * create you own command instance and use the add method.
      *
-     * @param bool $softCommit
-     * @param bool $waitSearcher
-     * @param int  $maxSegments
+     * @param bool|null $softCommit
+     * @param bool|null $waitSearcher
+     * @param int|null  $maxSegments
      *
      * @return self Provides fluent interface
      */
-    public function addOptimize(bool $softCommit = null, bool $waitSearcher = null, int $maxSegments = null): self
+    public function addOptimize(?bool $softCommit = null, ?bool $waitSearcher = null, ?int $maxSegments = null): self
     {
         $optimize = new OptimizeCommand();
 
@@ -488,7 +553,7 @@ class Query extends BaseQuery
     /**
      * Get the current documentclass option.
      *
-     * The value is a classname, not an instance
+     * The value is a classname, not an instance.
      *
      * @return string
      */
@@ -501,7 +566,7 @@ class Query extends BaseQuery
      * Create a document object instance.
      *
      * You can optionally directly supply the fields and boosts
-     * to get a ready-made document instance for direct use in an add command
+     * to get a ready-made document instance for direct use in an add command.
      *
      * @since 2.1.0
      *
@@ -521,14 +586,17 @@ class Query extends BaseQuery
     /**
      * Initialize options.
      *
-     * Several options need some extra checks or setup work, for these options
-     * the setters are called.
+     * {@internal Several options need some extra checks or setup work,
+     *            for these options the setters are called.}
      *
+     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     protected function init(): void
     {
-        parent::init();
+        if (isset($this->options['requestformat'])) {
+            $this->setRequestFormat($this->options['requestformat']);
+        }
 
         if (isset($this->options['command'])) {
             foreach ($this->options['command'] as $key => $value) {

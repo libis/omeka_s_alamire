@@ -2,7 +2,7 @@
 
 /*
  * Copyright BibLibre, 2016-2017
- * Copyright Daniel Berthereau 2018-2023
+ * Copyright Daniel Berthereau, 2018-2026
  *
  * This software is governed by the CeCILL license under French law and abiding
  * by the rules of distribution of free software.  You can use, modify and/ or
@@ -30,18 +30,23 @@
 
 namespace SearchSolr\Api\Representation;
 
+use Common\Stdlib\PsrMessage;
 use Omeka\Api\Representation\AbstractEntityRepresentation;
-use Omeka\Stdlib\Message;
-use SearchSolr\Schema;
+use SearchSolr\Schema\Schema;
 use Solarium\Client as SolariumClient;
-use Solarium\Core\Client\Adapter\Http as SolariumAdapter;
 use Solarium\Exception\HttpException as SolariumException;
+use Solarium\QueryType\Select\Query\Query as SolariumQuery;
+
 // TODO Use Laminas event manager when #12 will be merged.
 // @see https://github.com/laminas/laminas-eventmanager/pull/12
-use Symfony\Component\EventDispatcher\EventDispatcher;
 
 class SolrCoreRepresentation extends AbstractEntityRepresentation
 {
+    /**
+     * @var \SearchSolr\Entity\SolrCore
+     */
+    protected $resource;
+
     /**
      * @var SolariumClient
      */
@@ -155,10 +160,8 @@ class SolrCoreRepresentation extends AbstractEntityRepresentation
     {
         if (!isset($this->solariumClient)) {
             try {
-                $this->solariumClient = new SolariumClient(
-                    new SolariumAdapter(),
-                    new EventDispatcher()
-                );
+                $services = $this->getServiceLocator();
+                $this->solariumClient = $services->get('SearchSolr\Solarium\Client');
                 $this->solariumClient
                     // Set the endpoint as default.
                     ->createEndpoint($this->endpoint(), true);
@@ -201,34 +204,33 @@ class SolrCoreRepresentation extends AbstractEntityRepresentation
     /**
      * Check if Solr is working.
      *
-     * @todo Add a true status check and use it for status message.
+     * @return bool|PsrMessage
      */
-    public function status(): bool
-    {
-        return $this->statusMessage() === 'OK';
-    }
-
-    /**
-     * Check if Solr is working.
-     */
-    public function statusMessage(): string
+    public function status(bool $returnMessage = false)
     {
         $services = $this->getServiceLocator();
         $logger = $services->get('Omeka\Logger');
+        $translator = $services->get('MvcTranslator');
 
         if (!file_exists(dirname(__DIR__, 3) . '/vendor/solarium/solarium/src/Client.php')) {
-            $message = new Message('The composer library "%s" is not installed. See readme.', 'Solarium'); // @translate
-            $logger->err($message);
-            return (string) $message;
+            $message = new PsrMessage(
+                'The composer library "{library}" is not installed. See readme.', // @translate
+                ['library' => 'Solarium']
+            );
+            $logger->err($message->getMessage(), $message->getContext());
+            return $returnMessage ? $message->setTranslator($translator) : false;
         }
 
         $clientSettings = $this->clientSettings();
         $client = $this->solariumClient();
 
         if (!$client) {
-            $message = new Message('Solr core #%d: incorrect or incomplete configuration.', $this->id()); // @translate
-            $logger->err($message);
-            return (string) $message;
+            $message = new PsrMessage(
+                'Solr core #{solr_core_id}: incorrect or incomplete configuration.', // @translate
+                ['solr_core_id' => $this->id()]
+            );
+            $logger->err($message->getMessage(), $message->getContext());
+            return $returnMessage ? $message->setTranslator($translator) : false;
         }
 
         try {
@@ -238,22 +240,28 @@ class SolrCoreRepresentation extends AbstractEntityRepresentation
             @$client->ping($query);
         } catch (SolariumException $e) {
             if ($e->getCode() === 404) {
-                $message = new Message('Solr core not found. Check your url.'); // @translate
-                $logger->err($message);
-                return (string) $message;
+                $message = new PsrMessage('Solr core not found. Check your url.'); // @translate
+                $logger->err($message->getMessage());
+                return $returnMessage ? $message->setTranslator($translator) : false;
             }
             if ($e->getCode() === 401) {
-                $message = new Message('Solr core not found or unauthorized. Check your url and your credentials.'); // @translate
-                $logger->err($message);
-                return (string) $message;
+                $message = new PsrMessage('Solr core not found or unauthorized. Check your url and your credentials.'); // @translate
+                $logger->err($message->getMessage());
+                return $returnMessage ? $message->setTranslator($translator) : false;
             }
-            $message = new Message('Solr core #%d: %s', $this->id(), $e->getMessage()); // @translate
-            $logger->err($message);
-            return $e->getMessage();
+            $message = new PsrMessage(
+                'Solr core #{solr_core_id}: {message}', // @translate
+                ['solr_core_id' => $this->id(), 'message' => $e->getMessage()]
+            );
+            $logger->err($message->getMessage(), $message->getContext());
+            return $returnMessage ? $e->getMessage() : false;
         } catch (\Exception $e) {
-            $message = new Message('Solr core #%d: %s', $this->id(), $e->getMessage()); // @translate
-            $logger->err($message);
-            return $e->getMessage();
+            $message = new PsrMessage(
+                'Solr core #{solr_core_id}: {message}', // @translate
+                ['solr_core_id' => $this->id(), 'message' => $e->getMessage()]
+            );
+            $logger->err($message->getMessage(), $message->getContext());
+            return $returnMessage ? $message->setTranslator($translator) : false;
         }
 
         // Check the schema too, in particular when there are credentials, but
@@ -261,35 +269,34 @@ class SolrCoreRepresentation extends AbstractEntityRepresentation
         try {
             $this->schema()->getSchema();
         } catch (SolariumException $e) {
-            $message = new Message('Solr core #%d enpoint: %s', $this->id(), $e->getMessage()); // @translate
-            $logger->err($message);
-            return $e->getMessage();
+            $message = new PsrMessage(
+                'Solr core #{solr_core_id} enpoint: {message}', // @translate
+                ['solr_core_id' => $this->id(), 'message' => $e->getMessage()]
+            );
+            $logger->err($message->getMessage(), $message->getContext());
+            return $returnMessage ? $message->setTranslator($translator) : false;
         } catch (\Exception $e) {
-            $message = new Message('Solr core #%d: %s', $this->id(), $e->getMessage()); // @translate
-            $logger->err($message);
-            return $e->getMessage();
+            $message = new PsrMessage(
+                'Solr core #{solr_core_id}: {message}', // @translate
+                ['solr_core_id' => $this->id(), 'message' => $e->getMessage()]
+            );
+            $logger->err($message->getMessage(), $message->getContext());
+            return $returnMessage ? $message->setTranslator($translator) : false;
         }
 
         // Check if the config bypass certificate check.
         if (!empty($clientSettings['secure']) && !empty($clientSettings['bypass_certificate_check'])) {
             $logger->warn('Solr: the config bypasses the check of the certificate.'); // @translate
-            return 'OK (warning: check of certificate disabled)'; // @translate
+            $message = new PsrMessage(
+                'OK (warning: check of certificate disabled)' // @translate
+            );
+            return $returnMessage ? $message->setTranslator($translator) : true;
         }
 
-        return 'OK'; // @translate
-    }
-
-    public function mapUrl(?string $action = null, $canonical = false): string
-    {
-        $url = $this->getViewHelper('Url');
-        $params = [
-            'action' => $action,
-            'coreId' => $this->id(),
-        ];
-        $options = [
-            'force_canonical' => $canonical,
-        ];
-        return $url('admin/search/solr/core-id-map', $params, $options);
+        $message = new PsrMessage(
+            'OK' // @translate
+        );
+        return $returnMessage ? $message->setTranslator($translator) : true;
     }
 
     public function resourceMapUrl(?string $resourceName, ?string $action = null, $canonical = false): string
@@ -297,8 +304,8 @@ class SolrCoreRepresentation extends AbstractEntityRepresentation
         $url = $this->getViewHelper('Url');
         $params = [
             'action' => $action,
-            'coreId' => $this->id(),
-            'resourceName' => $resourceName,
+            'core-id' => $this->id(),
+            'resource-name' => $resourceName,
         ];
         $options = [
             'force_canonical' => $canonical,
@@ -309,7 +316,7 @@ class SolrCoreRepresentation extends AbstractEntityRepresentation
     /**
      * Get the schema for the core.
      */
-    public function schema():\SearchSolr\Schema\Schema
+    public function schema():Schema
     {
         return $this->getServiceLocator()
             ->build(Schema::class, ['solr_core' => $this]);
@@ -361,13 +368,35 @@ class SolrCoreRepresentation extends AbstractEntityRepresentation
     {
         static $maps;
 
-        if (is_null($maps)) {
+        if ($maps === null) {
             $maps = [];
             $mapAdapter = $this->getAdapter('solr_maps');
             /** @var \SearchSolr\Entity\SolrMap $mapEntity */
+            $sort = [];
             foreach ($this->resource->getMaps() as $mapEntity) {
-                $maps[$mapEntity->getId()] = $mapAdapter->getRepresentation($mapEntity);
+                // Sort "resources" after "generic".
+                $mapId = $mapEntity->getId();
+                $mapName = $mapEntity->getResourceName();
+                $sort[$mapId] = $mapName;
+                $maps[$mapId] = $mapAdapter->getRepresentation($mapEntity);
             }
+            uasort($sort, function ($a, $b) {
+                if ($a === $b) {
+                    return 0;
+                } elseif ($a === 'generic') {
+                    return -1;
+                } elseif ($b === 'generic') {
+                    return 1;
+                } elseif ($a === 'resources') {
+                    return -1;
+                } elseif ($b === 'resources') {
+                    return 1;
+                } else {
+                    // item_sets, items, media.
+                    return $a <=> $b;
+                }
+            });
+            $maps = array_replace($sort, $maps);
         }
 
         return $maps;
@@ -384,12 +413,10 @@ class SolrCoreRepresentation extends AbstractEntityRepresentation
     {
         static $maps;
 
-        if (is_null($maps)) {
+        if ($maps === null) {
             $maps = $this->mapsByResourceName();
             foreach ($maps as &$mapss) {
-                usort($mapss, function ($a, $b) {
-                    return $a->fieldName() <=> $b->fieldName();
-                });
+                usort($mapss, fn ($a, $b) => $a->fieldName() <=> $b->fieldName());
             }
             if ($maps) {
                 $maps = array_merge(...array_values($maps));
@@ -409,7 +436,7 @@ class SolrCoreRepresentation extends AbstractEntityRepresentation
     {
         static $maps;
 
-        if (is_null($maps)) {
+        if ($maps === null) {
             $maps = [
                 'generic' => [],
                 'resources' => [],
@@ -449,17 +476,27 @@ class SolrCoreRepresentation extends AbstractEntityRepresentation
      *
      * @return \SearchSolr\Api\Representation\SolrMapRepresentation[]
      */
-    public function mapsByFieldName(string $fieldName, $resourceName = null): array
+    public function mapsByFieldName(?string $fieldName = null, ?string $resourceName = null): array
     {
         $result = [];
+
         $maps = $resourceName
             ? $this->mapsByResourceName($resourceName)
             : $this->maps();
-        foreach ($maps as $map) {
-            if ($map->fieldName() === $fieldName) {
-                $result[] = $map;
+
+        if ($fieldName) {
+            foreach ($maps as $map) {
+                if ($map->fieldName() === $fieldName) {
+                    $result[] = $map;
+                }
             }
+            return $result;
         }
+
+        foreach ($maps as $map) {
+            $result[$map->fieldName()][] = $map;
+        }
+
         return $result;
     }
 
@@ -484,6 +521,210 @@ class SolrCoreRepresentation extends AbstractEntityRepresentation
         return $result;
     }
 
+    public function queryDocuments(string $resourceName, array $ids): array
+    {
+        $ids = array_map('intval', $ids);
+        if (!$resourceName || !$ids) {
+            return [];
+        }
+
+        // Init solarium.
+        $this->solariumClient();
+
+        $resourceTypeField = $this->mapsBySource('resource_name', 'generic');
+        $resourceTypeField = $resourceTypeField ? (reset($resourceTypeField))->fieldName() : null;
+        if (!$resourceTypeField) {
+            return [];
+        }
+
+        $resourceIdField = $this->mapsBySource('o:id', 'generic');
+        $resourceIdField = $resourceIdField ? (reset($resourceIdField))->fieldName() : null;
+        if (!$resourceIdField) {
+            return [];
+        }
+
+        /** @var \Solarium\QueryType\Select\Query\Query $query */
+        $query = $this->solariumClient->createSelect();
+        $query
+            ->addFilterQuery([
+                'key' => $resourceTypeField,
+                'query' => "$resourceTypeField:$resourceName",
+            ])
+            // When index is not ready, output is wrong.
+            ->addFilterQuery([
+                'key' => $resourceIdField,
+                'query' => $resourceIdField . ':' . implode(' OR ', $ids),
+            ])
+            ->addSort($resourceIdField, SolariumQuery::SORT_ASC)
+            // Rows is 10 by default and 0 or -1 are not working.
+            ->setRows(1000000000);
+        $resultSet = $this->solariumClient->select($query);
+        $data = $resultSet->getData();
+        $docs = $data['response']['docs'] ?? [];
+
+        return $docs;
+
+        /*
+        // TODO Reorder by ids? Check for duplicate resources first.
+        // Order by the original ids, but there may be multiple documents with
+        // the same id, in particular with a bad indexation or when documents
+        // are not cleaned.
+        if (count($docs) <= 1) {
+            return $docs;
+        }
+
+        $result = [];
+        foreach ($docs as $doc) {
+            $result[$doc[$resourceIdField]] = $doc;
+        }
+
+        return array_values(array_replace(array_fill_keys($ids, []), $result));
+        */
+    }
+
+    public function queryResourceTitles(?string $resourceName): array
+    {
+        if (!$resourceName) {
+            return [];
+        }
+
+        // Init solarium.
+        $this->solariumClient();
+
+        $resourceTypeField = $this->mapsBySource('resource_name', 'generic');
+        $resourceTypeField = $resourceTypeField ? (reset($resourceTypeField))->fieldName() : null;
+        if (!$resourceTypeField) {
+            return [];
+        }
+
+        $resourceIdField = $this->mapsBySource('o:id', 'generic');
+        $resourceIdField = $resourceIdField ? (reset($resourceIdField))->fieldName() : null;
+        if (!$resourceIdField) {
+            return [];
+        }
+
+        /** @var \Solarium\QueryType\Select\Query\Query $query */
+        $query = $this->solariumClient->createSelect();
+        $query
+            ->addFilterQuery([
+                'key' => $resourceTypeField,
+                'query' => "$resourceTypeField:$resourceName",
+            ])
+            // When index is not ready, output is wrong.
+            ->addFilterQuery([
+                'key' => $resourceIdField,
+                'query' => "$resourceIdField:*",
+            ])
+            ->setFields([$resourceIdField, $resourceTypeField])
+            ->addSort($resourceIdField, SolariumQuery::SORT_ASC)
+            // Rows is 10 by default and 0 or -1 are not working.
+            ->setRows(1000000000);
+        $resultSet = $this->solariumClient->select($query);
+        $data = $resultSet->getData();
+        return isset($data['response']['docs'])
+            ? array_column($data['response']['docs'], $resourceTypeField, $resourceIdField)
+            : [];
+    }
+
+    /**
+     * Warning: unlike in querier, the field isn't an alias but a real index.
+     *
+     * @todo Merge queryValues() of SolariumQuerier with SolrRepresentation.
+     *
+     * Adapted:
+     * @see \SearchSolr\Api\Representation\SolrCoreRepresentation::queryValues()
+     * @see \SearchSolr\Querier\SolariumQuerier::queryValues()
+     *
+     * @see \SearchSolr\Api\Representation\SolrCoreRepresentation::queryValuesCount()
+     *
+     * {@inheritDoc}
+     * @see \AdvancedSearch\Querier\AbstractQuerier::queryValues()
+     */
+    public function queryValues(?string $field): array
+    {
+        if (!$field) {
+            return [];
+        }
+
+        // Init solarium.
+        $this->solariumClient();
+
+        $fields = [$field];
+
+        $query = $this->solariumClient->createTerms();
+        $query
+            ->setFields($fields)
+            ->setSort(\Solarium\Component\Facet\JsonTerms::SORT_INDEX_ASC)
+            ->setLimit(-1)
+            // Only used values. Anyway, by default there is no predefined list.
+            ->setMinCount(1);
+        $resultSet = $this->solariumClient->terms($query);
+        $terms = $resultSet->getTerms($field);
+        return array_keys($terms);
+    }
+
+    /**
+     * Warning: unlike queryValues, the field isn't an alias but a real index.
+     *
+     * @todo Merge queryValuesCount() of SolariumQuerier with SolrRepresentation.
+     *
+     * Adapted:
+     * @see \SearchSolr\Api\Representation\SolrCoreRepresentation::queryValuesCount()
+     * @see \SearchSolr\Querier\SolariumQuerier::queryValuesCount()
+     */
+    public function queryValuesCount(?string $field, ?string $sort = 'index asc'): array
+    {
+        if (!$field) {
+            return [];
+        }
+
+        // Init solarium.
+        $this->solariumClient();
+
+        $fields = [$field];
+
+        // TODO Limit output by site when set in query (or index by site).
+
+        $sorts = [
+            \Solarium\Component\Facet\JsonTerms::SORT_COUNT_ASC,
+            \Solarium\Component\Facet\JsonTerms::SORT_COUNT_DESC,
+            \Solarium\Component\Facet\JsonTerms::SORT_INDEX_ASC,
+            \Solarium\Component\Facet\JsonTerms::SORT_INDEX_DESC,
+        ];
+        $sort = in_array($sort, $sorts) ? $sort : \Solarium\Component\Facet\JsonTerms::SORT_INDEX_ASC;
+
+        // In Sort, a query value is a terms query.
+        $query = $this->solariumClient->createTerms();
+        $query
+            ->setFields($fields)
+            ->setSort($sort)
+            ->setLimit(-1)
+            // Only used values. Anyway, by default there is no predefined list.
+            ->setMinCount(1);
+        $resultSet = $this->solariumClient->terms($query);
+        $terms = $resultSet->getTerms($field);
+
+        // TODO The sort does not seem to work, so for now resort locally.
+        switch ($sort) {
+            default:
+            case \Solarium\Component\Facet\JsonTerms::SORT_INDEX_ASC:
+                uksort($terms, 'strnatcasecmp');
+                break;
+            case \Solarium\Component\Facet\JsonTerms::SORT_INDEX_DESC:
+                uksort($terms, 'strnatcasecmp');
+                $terms = array_reverse($terms, true);
+                break;
+            case \Solarium\Component\Facet\JsonTerms::SORT_COUNT_ASC:
+                asort($terms);
+                break;
+            case \Solarium\Component\Facet\JsonTerms::SORT_COUNT_DESC:
+                arsort($terms);
+                break;
+        }
+
+        return $terms;
+    }
+
     /**
      * Get all search indexes related to the core, indexed by id.
      *
@@ -498,7 +739,7 @@ class SolrCoreRepresentation extends AbstractEntityRepresentation
             ->search('search_engines', ['adapter' => 'solarium'])->getContent();
         $id = $this->id();
         foreach ($searchEngines as $searchEngine) {
-            if ($searchEngine->settingAdapter('solr_core_id') == $id) {
+            if ($searchEngine->settingEngineAdapter('solr_core_id') == $id) {
                 $result[$searchEngine->id()] = $searchEngine;
             }
         }
@@ -526,12 +767,20 @@ class SolrCoreRepresentation extends AbstractEntityRepresentation
 
     /**
      * Check if all required maps are managed by the core.
+     *
+     * List of fields, adapted:
+     * @see \SearchSolr\Api\Representation\SolrCoreRepresentation::missingRequiredMaps()
+     * @see \SearchSolr\Job\ReduceSolrFields::perform()
      */
     public function missingRequiredMaps(): ?array
     {
         // Check if the specified fields are available.
+        // Value is "is required", but not used for now.
         $fields = [
+            // In fact, only resource name and id are really required.
             'resource_name' => true,
+            'o:id' => true,
+            // Public, owner and site are used in many cases.
             'is_public' => true,
             'owner/o:id' => true,
             'site/o:id' => true,
@@ -539,13 +788,707 @@ class SolrCoreRepresentation extends AbstractEntityRepresentation
         ];
 
         $unavailableFields = [];
-        foreach ($fields as $source => $isRequired) {
-            $maps = $this->mapsBySource($source, 'resources');
+        foreach (array_keys($fields) as $source) {
+            /** @var \SearchSolr\Api\Representation\SolrMapRepresentation[] $maps */
+            $maps = $this->mapsBySource($source);
             if (!count($maps)) {
                 $unavailableFields[] = $source;
             }
         }
 
+        // TODO Warning: use the source name, not a static index name.
+        // Name is not really required, but simplify investigation.
+        $fields = [
+            'name_s' => true,
+            'ss_name' => true,
+        ];
+        $checks = [];
+        foreach (array_keys($fields) as $fieldName) {
+            /** @var \SearchSolr\Api\Representation\SolrMapRepresentation[] $maps */
+            $maps = $this->mapsByFieldName($fieldName);
+            if (!count($maps)) {
+                $checks[] = $fieldName;
+            }
+        }
+        if (count($checks) > 1) {
+            // TODO Drupal info for ss_name.
+            $unavailableFields[] = 'name_s';
+        }
+
+        // TODO Required map or alias for item_set_id (in particular for page item set redirected to search).
+
         return $unavailableFields ?: null;
+    }
+
+    /**
+     * Check if a suggester exists in Solr config.
+     */
+    public function hasSuggester(string $suggesterName): bool
+    {
+        $config = $this->getSolrConfig();
+        if (!$config) {
+            return false;
+        }
+
+        // Check in searchComponent definitions.
+        $searchComponents = $config['config']['searchComponent'] ?? [];
+        foreach ($searchComponents as $component) {
+            if (($component['class'] ?? '') === 'solr.SuggestComponent') {
+                $suggesters = $component['suggester'] ?? [];
+                // Can be a single suggester or an array of suggesters.
+                if (!is_array($suggesters) || isset($suggesters['name'])) {
+                    $suggesters = [$suggesters];
+                }
+                foreach ($suggesters as $suggester) {
+                    if (($suggester['name'] ?? '') === $suggesterName) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Create or update a single Solr SuggestComponent with multiple suggesters.
+     *
+     * Solr requires all suggesters to live in one searchComponent so that the
+     * `suggest.dictionary` parameter can reach any of them.
+     * Furthermore, creating separate components per field slows the start of
+     * solr because all fields should be rebuilt.
+     *
+     * @param array $suggesters List of suggester definitions, each with keys:
+     *   - name: suggester/dictionary name
+     *   - field: Solr field name
+     *   - lookupImpl: (optional) defaults to AnalyzingInfixLookupFactory
+     *   - suggestAnalyzerFieldType: (optional) defaults to text_general
+     *   - buildOnCommit: (optional) defaults to "false"
+     * @param string $componentName Name of the single searchComponent.
+     * @return bool|string True on success, error message on failure.
+     */
+    public function updateSuggestComponent(
+        array $suggesters,
+        string $componentName = 'omeka_suggest'
+    ) {
+        $services = $this->getServiceLocator();
+        $logger = $services->get('Omeka\Logger');
+        $configUrl = $this->clientUrl() . '/config';
+
+        // Normalize each suggester definition.
+        $suggesterDefs = [];
+        foreach ($suggesters as $suggester) {
+            $name = $suggester['name'];
+            $suggesterDefs[] = [
+                'name' => $name,
+                'lookupImpl' => $suggester['lookupImpl']
+                    ?? 'AnalyzingInfixLookupFactory',
+                'field' => $suggester['field'],
+                'suggestAnalyzerFieldType' => $suggester['suggestAnalyzerFieldType']
+                    ?? 'text_suggest',
+                // Solr Config API requires booleans as strings.
+                'buildOnCommit' => !empty($suggester['buildOnCommit'])
+                    ? 'true' : 'false',
+            ];
+        }
+
+        $component = [
+            'name' => $componentName,
+            'class' => 'solr.SuggestComponent',
+            'suggester' => count($suggesterDefs) === 1
+                ? reset($suggesterDefs)
+                : $suggesterDefs,
+        ];
+
+        // Ensure the text_suggest field type exists in schema.
+        $this->ensureSuggestFieldType();
+
+        // Delete ALL old suggest components (current name + any
+        // orphan omeka_suggester_* components from previous runs).
+        $this->deleteAllSuggestComponents($componentName);
+
+        // Reload core to release old IndexWriter locks held by
+        // AnalyzingInfixSuggesters on the default directory.
+        $this->reloadCore();
+        if (!$this->waitForCoreReady()) {
+            $logger->warn('SearchSolr: Core not ready after reload, continuing anyway.'); // @translate
+        }
+
+        // Create the component fresh.
+        // Note: storeDir is NOT persisted by the Config API, so
+        // all suggesters share the default directory. Only one
+        // suggest component should be active at a time.
+        $payload = json_encode(['add-searchcomponent' => $component]);
+        $result = $this->postToSolrConfig($configUrl, $payload);
+        if ($result !== true) {
+            $logger->err(
+                'SearchSolr: Failed to create suggest component: {error}', // @translate
+                ['error' => is_string($result) ? $result : 'unknown']
+            );
+            return $result;
+        }
+
+        // Wait for core to be ready after component creation.
+        if (!$this->waitForCoreReady()) {
+            $logger->warn('SearchSolr: Core not ready after creating component.'); // @translate
+        }
+
+        return true;
+    }
+
+    /**
+     * Delete all suggest-related searchComponents from the config
+     * overlay. This cleans up orphan components from previous runs
+     * that may hold write.lock on the default suggester directory.
+     *
+     * Uses a single HTTP request with duplicate JSON keys (Solr's
+     * Noggit parser supports this) to avoid one reload per delete.
+     */
+    protected function deleteAllSuggestComponents(
+        string $currentComponentName
+    ): void {
+        $services = $this->getServiceLocator();
+        $logger = $services->get('Omeka\Logger');
+        $configUrl = $this->clientUrl() . '/config';
+
+        $config = $this->getSolrConfig();
+        if (!$config) {
+            $this->postToSolrConfig(
+                $configUrl,
+                json_encode(['delete-searchcomponent' => $currentComponentName])
+            );
+            return;
+        }
+
+        // Collect all SuggestComponent names from the overlay.
+        $overlay = $config['config'] ?? [];
+        $components = $overlay['searchComponent'] ?? [];
+        $toDelete = [];
+        foreach ($components as $name => $comp) {
+            $class = $comp['class'] ?? '';
+            if ($class === 'solr.SuggestComponent') {
+                $toDelete[] = $name;
+            }
+        }
+
+        if (!in_array($currentComponentName, $toDelete)) {
+            $toDelete[] = $currentComponentName;
+        }
+
+        $logger->info(
+            'SearchSolr: Deleting {count} old suggest components.', // @translate
+            ['count' => count($toDelete)]
+        );
+
+        // Build a single JSON payload with duplicate keys.
+        // Solr's Noggit parser handles this: one HTTP request,
+        // one internal reload instead of one per component.
+        $parts = [];
+        foreach ($toDelete as $name) {
+            $parts[] = '"delete-searchcomponent":'
+                . json_encode($name);
+        }
+        $payload = '{' . implode(',', $parts) . '}';
+        $this->postToSolrConfig($configUrl, $payload);
+    }
+
+    /**
+     * Update the /suggest handler to reference a single suggest component.
+     *
+     * @return bool|string True on success, error message on failure.
+     */
+    public function updateSuggestHandler(
+        string $componentName = 'omeka_suggest'
+    ) {
+        $services = $this->getServiceLocator();
+        $logger = $services->get('Omeka\Logger');
+        $configUrl = $this->clientUrl() . '/config';
+
+        $handler = [
+            'name' => '/suggest',
+            'class' => 'solr.SearchHandler',
+            'startup' => 'lazy',
+            'defaults' => [
+                'suggest' => 'true',
+                'suggest.count' => '10',
+            ],
+            'components' => [$componentName],
+        ];
+
+        $payload = json_encode(['add-requesthandler' => $handler]);
+        $result = $this->postToSolrConfig($configUrl, $payload);
+        if ($result !== true) {
+            $payload = json_encode(['update-requesthandler' => $handler]);
+            $result = $this->postToSolrConfig($configUrl, $payload);
+            if ($result !== true) {
+                $logger->warn(
+                    'SearchSolr: Failed to create/update suggest handler: {error}', // @translate
+                    ['error' => is_string($result) ? $result : 'unknown']
+                );
+                return $result;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Build/rebuild suggester dictionaries.
+     *
+     * Uses a direct HTTP POST to the /suggest handler. Solr
+     * builds all specified dictionaries sequentially in a single
+     * request (no lock conflicts between suggesters).
+     *
+     * @param array $names Dictionary names to build. If empty,
+     *   builds the "default" dictionary only.
+     */
+    public function buildSuggester(array $names = []): bool
+    {
+        $services = $this->getServiceLocator();
+        $logger = $services->get('Omeka\Logger');
+
+        $params = 'suggest.build=true&suggest.q=_';
+        foreach ($names as $name) {
+            $params .= '&suggest.dictionary='
+                . urlencode($name);
+        }
+
+        $url = $this->clientUrl() . '/suggest';
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'POST',
+                'header' => 'Content-Type:'
+                    . ' application/x-www-form-urlencoded',
+                'content' => $params,
+                // Building many dictionaries may take a long time.
+                'timeout' => 3600,
+                'ignore_errors' => true,
+            ],
+        ]);
+        $response = @file_get_contents($url, false, $context);
+        if ($response === false) {
+            $logger->err(
+                'SearchSolr: No response from suggest handler.' // @translate
+            );
+            return false;
+        }
+        $result = json_decode($response, true);
+        if (isset($result['error'])) {
+            $logger->err(
+                'SearchSolr: Failed to build suggester: {error}', // @translate
+                ['error' => $result['error']['msg'] ?? 'unknown']
+            );
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Reload the Solr core to release orphaned locks.
+     *
+     * Uses the CoreAdmin API which releases internal write locks
+     * left by crashed or interrupted processes.
+     */
+    public function reloadCore(): bool
+    {
+        $services = $this->getServiceLocator();
+        $logger = $services->get('Omeka\Logger');
+
+        $settings = $this->clientSettings();
+        $coreName = $settings['core'] ?? null;
+        if (!$coreName) {
+            $logger->err('SearchSolr: Cannot reload: no core name.'); // @translate
+            return false;
+        }
+        $adminUrl = $settings['scheme'] . '://'
+            . (empty($settings['username']) ? '' : $settings['username']
+                . (empty($settings['password']) ? '' : ':' . $settings['password'])
+                . '@')
+            . $settings['host'] . ':' . $settings['port']
+            . '/solr/admin/cores?action=RELOAD&core='
+            . urlencode($coreName);
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'GET',
+                'timeout' => 60,
+                'ignore_errors' => true,
+            ],
+        ]);
+        $response = @file_get_contents($adminUrl, false, $context);
+        if ($response === false) {
+            $logger->err(
+                'SearchSolr: Core reload failed: no response from {url}.', // @translate
+                ['url' => preg_replace('~://[^@]+@~', '://***@', $adminUrl)]
+            );
+            return false;
+        }
+        $result = json_decode($response, true);
+        if (!empty($result['error'])) {
+            $logger->err(
+                'SearchSolr: Core reload error: {error}', // @translate
+                ['error' => $result['error']['msg'] ?? 'unknown']
+            );
+            return false;
+        }
+        $logger->info(
+            'SearchSolr: Core "{core}" reloaded successfully.', // @translate
+            ['core' => $coreName]
+        );
+        return true;
+    }
+
+    /**
+     * Restart the core via UNLOAD + CREATE (Core Admin API).
+     *
+     * More thorough than reloadCore(): fully closes the core,
+     * releasing all IndexWriter locks (e.g. from AnalyzingInfix-
+     * Suggester), before re-registering it. Falls back to
+     * reloadCore() on error.
+     */
+    public function restartCore(): bool
+    {
+        $services = $this->getServiceLocator();
+        $logger = $services->get('Omeka\Logger');
+
+        $settings = $this->clientSettings();
+        $coreName = $settings['core'] ?? null;
+        if (!$coreName) {
+            $logger->err('SearchSolr: Cannot restart: no core name.'); // @translate
+            return false;
+        }
+
+        $baseAdminUrl = $settings['scheme'] . '://'
+            . (empty($settings['username']) ? '' : $settings['username']
+                . (empty($settings['password']) ? '' : ':' . $settings['password'])
+                . '@')
+            . $settings['host'] . ':' . $settings['port']
+            . '/solr/admin/cores';
+
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'GET',
+                'timeout' => 60,
+                'ignore_errors' => true,
+            ],
+        ]);
+
+        // Get core status to find instanceDir.
+        $statusUrl = $baseAdminUrl
+            . '?action=STATUS&core=' . urlencode($coreName);
+        $response = @file_get_contents(
+            $statusUrl, false, $context
+        );
+        if ($response === false) {
+            $logger->warn('SearchSolr: Cannot get core status, falling back to reload.'); // @translate
+            return $this->reloadCore();
+        }
+        $result = json_decode($response, true);
+        $instanceDir = $result['status'][$coreName]['instanceDir']
+            ?? null;
+        if (!$instanceDir) {
+            $logger->warn('SearchSolr: Cannot find instanceDir, falling back to reload.'); // @translate
+            return $this->reloadCore();
+        }
+
+        // UNLOAD the core (releases all IndexWriter locks).
+        $unloadUrl = $baseAdminUrl
+            . '?action=UNLOAD&core=' . urlencode($coreName);
+        $response = @file_get_contents(
+            $unloadUrl, false, $context
+        );
+        if ($response === false
+            || !empty(json_decode($response, true)['error'])
+        ) {
+            $logger->warn('SearchSolr: Core unload failed, falling back to reload.'); // @translate
+            return $this->reloadCore();
+        }
+        $logger->info(
+            'SearchSolr: Core "{core}" unloaded.', // @translate
+            ['core' => $coreName]
+        );
+
+        // Recreate the core from its instanceDir.
+        $createUrl = $baseAdminUrl
+            . '?action=CREATE&name=' . urlencode($coreName)
+            . '&instanceDir=' . urlencode($instanceDir);
+        $response = @file_get_contents(
+            $createUrl, false, $context
+        );
+        if ($response === false
+            || !empty(json_decode($response, true)['error'])
+        ) {
+            // Retry once after a short wait.
+            sleep(2);
+            $response = @file_get_contents(
+                $createUrl, false, $context
+            );
+            if ($response === false
+                || !empty(json_decode($response, true)['error'])
+            ) {
+                $logger->err('SearchSolr: Core recreate failed after unload. Manual recovery may be needed.'); // @translate
+                return false;
+            }
+        }
+
+        $logger->info(
+            'SearchSolr: Core "{core}" restarted successfully.', // @translate
+            ['core' => $coreName]
+        );
+        return true;
+    }
+
+    /**
+     * Check number of fields in core against the configured maxFields limit.
+     *
+     * @return array Associative array with keys "numFields", "maxFields" and
+     * "exceeded" (bool), or null if unavailable.
+     */
+    public function fieldLimitStatus(): ?array
+    {
+        $url = $this->clientUrl();
+
+        // Get current field count via luke api.
+        $lukeUrl = $url . '/admin/luke?numTerms=0';
+        $lukeResponse = @file_get_contents($lukeUrl, false,
+            stream_context_create(['http' => ['timeout' => 10]]));
+        if ($lukeResponse === false) {
+            return null;
+        }
+        $luke = json_decode($lukeResponse, true);
+        $numFields = is_array($luke) && isset($luke['fields'])
+            ? count($luke['fields'])
+            : null;
+        if ($numFields === null) {
+            return null;
+        }
+
+        // Get maxFields from solr config api.
+        $maxFields = null;
+        $config = $this->getSolrConfig();
+        if ($config) {
+            $processors = $config['config']['updateProcessor'] ?? [];
+            foreach ($processors as $proc) {
+                if (($proc['class'] ?? '') === 'solr.NumFieldLimitingUpdateRequestProcessorFactory') {
+                    $maxFields = (int) ($proc['maxFields'] ?? 0) ?: null;
+                    break;
+                }
+            }
+        }
+
+        return [
+            'numFields' => $numFields,
+            'maxFields' => $maxFields,
+            'exceeded' => $maxFields !== null
+                && $numFields > $maxFields,
+        ];
+    }
+
+    /**
+     * Get Solr config via API.
+     */
+    protected function getSolrConfig(): ?array
+    {
+        $configUrl = $this->clientUrl() . '/config';
+
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'GET',
+                'header' => 'Content-Type: application/json',
+                'timeout' => 10,
+            ],
+        ]);
+
+        $response = @file_get_contents($configUrl, false, $context);
+        if ($response === false) {
+            return null;
+        }
+
+        return json_decode($response, true);
+    }
+
+    /**
+     * Poll the core until it responds to a ping or a timeout is reached.
+     *
+     * Used after reload or config changes to ensure the core is fully
+     * initialized before the next operation.
+     *
+     * @param int $maxWait Maximum seconds to wait.
+     * @param int $interval Seconds between polls.
+     * @return bool True if the core is ready, false on timeout.
+     */
+    public function waitForCoreReady(
+        int $maxWait = 300,
+        int $interval = 3
+    ): bool {
+        $client = $this->solariumClient();
+        if (!$client) {
+            return false;
+        }
+        $ping = $client->createPing();
+
+        $deadline = time() + $maxWait;
+        while (time() < $deadline) {
+            try {
+                $client->ping($ping);
+                return true;
+            } catch (\Exception $e) {
+                // Core not ready yet.
+            }
+            sleep($interval);
+        }
+
+        return false;
+    }
+
+    /**
+     * Post to Solr Config API.
+     *
+     * @return bool|string True on success, error message on failure.
+     */
+    protected function postToSolrConfig(string $url, string $payload)
+    {
+        // The Config API triggers an internal core reload after each
+        // change. Use waitForCoreReady() afterwards for readiness.
+        $timeout = strlen($payload) > 100000 ? 120 : 30;
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'POST',
+                'header' => 'Content-Type: application/json',
+                'content' => $payload,
+                'timeout' => $timeout,
+                // Allow reading response body on HTTP errors (4xx, 5xx).
+                'ignore_errors' => true,
+            ],
+        ]);
+
+        $response = @file_get_contents($url, false, $context);
+        if ($response === false) {
+            return 'Connection failed';
+        }
+
+        $result = json_decode($response, true);
+        if (isset($result['error'])) {
+            return $result['error']['msg'] ?? 'Unknown error';
+        }
+
+        return true;
+    }
+
+    /**
+     * Ensure the "text_suggest" field type exists in the Solr schema.
+     *
+     * Replaces apostrophes (straight and curly) with spaces so that StandardTokenizer
+     * splits "l'exception" into [l, exception], making "exception" matchable by
+     * AnalyzingInfixLookupFactory. Identifiers like "123.4567.890" are still
+     * preserved.
+     */
+    public function ensureSuggestFieldType(): bool
+    {
+        $schema = $this->schema();
+        $types = $schema->getSchema()['fieldTypes'] ?? [];
+        foreach ($types as $type) {
+            if (($type['name'] ?? '') === 'text_suggest') {
+                return true;
+            }
+        }
+
+        $schemaUrl = $this->clientUrl() . '/schema';
+        $analyzer = [
+            'charFilters' => [
+                [
+                    'name' => 'patternReplace',
+                    'pattern' => "['\u2019\u2018]",
+                    'replacement' => ' ',
+                ],
+            ],
+            'tokenizer' => ['name' => 'standard'],
+            'filters' => [
+                ['name' => 'lowercase'],
+            ],
+        ];
+        $result = $this->postToSolrConfig($schemaUrl, json_encode([
+            'add-field-type' => [
+                'name' => 'text_suggest',
+                'class' => 'solr.TextField',
+                'positionIncrementGap' => '100',
+                'indexAnalyzer' => $analyzer,
+                'queryAnalyzer' => $analyzer,
+            ],
+        ]));
+
+        return $result === true;
+    }
+
+    /**
+     * Ensure the "suggest_txt" field exists in the Solr schema.
+     *
+     * Creates the field and copyField directives from all short-value _txt
+     * mapped fields (excluding metadata_text.php properties).
+     *
+     * @return bool|string True if already present or created, error
+     *   message on failure.
+     */
+    public function ensureSuggestField()
+    {
+        $schema = $this->schema();
+        // Check only explicit fields, not dynamic field matches.
+        if (isset($schema->getFieldsByName()['suggest_txt'])) {
+            return true;
+        }
+
+        $skipTermTexts = include dirname(__DIR__, 3)
+            . '/config/metadata_text.php';
+
+        $sourceFields = [];
+        foreach ($this->maps() as $map) {
+            $fieldName = $map->fieldName();
+            if (!str_ends_with($fieldName, '_txt')) {
+                continue;
+            }
+            if (in_array($map->source(), $skipTermTexts)) {
+                continue;
+            }
+            $sourceFields[] = $fieldName;
+        }
+        $sourceFields = array_unique($sourceFields);
+
+        if (empty($sourceFields)) {
+            return 'No _txt maps found (excluding long-value properties).';
+        }
+
+        $schemaUrl = $this->clientUrl() . '/schema';
+
+        // Create the field.
+        $result = $this->postToSolrConfig($schemaUrl, json_encode([
+            'add-field' => [
+                'name' => 'suggest_txt',
+                'type' => 'text_general',
+                'stored' => true,
+                'indexed' => true,
+                'multiValued' => true,
+            ],
+        ]));
+        if ($result !== true) {
+            return 'Failed to create suggest_txt field: '
+                . (is_string($result) ? $result : 'unknown');
+        }
+
+        // Create copyFields from each source _txt field.
+        $copyFields = [];
+        foreach ($sourceFields as $field) {
+            $copyFields[] = [
+                'source' => $field,
+                'dest' => 'suggest_txt',
+            ];
+        }
+        $result = $this->postToSolrConfig($schemaUrl, json_encode([
+            'add-copy-field' => $copyFields,
+        ]));
+        if ($result !== true) {
+            return 'Field created but copyFields failed: '
+                . (is_string($result) ? $result : 'unknown');
+        }
+
+        return true;
     }
 }

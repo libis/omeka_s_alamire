@@ -5,9 +5,9 @@ namespace AdvancedSearch\Api\Representation;
 use AdvancedSearch\Querier\Exception\QuerierException;
 use AdvancedSearch\Query;
 use AdvancedSearch\Response;
+use Common\Stdlib\PsrMessage;
 use Omeka\Api\Representation\AbstractEntityRepresentation;
 use Omeka\Api\Representation\SiteRepresentation;
-use Omeka\Stdlib\Message;
 
 class SearchSuggesterRepresentation extends AbstractEntityRepresentation
 {
@@ -18,13 +18,20 @@ class SearchSuggesterRepresentation extends AbstractEntityRepresentation
 
     public function getJsonLd()
     {
-        $modified = $this->resource->getModified();
+        $getDateTimeJsonLd = function (?\DateTime $dateTime): ?array {
+            return $dateTime
+                ? [
+                    '@value' => $dateTime->format('c'),
+                    '@type' => 'http://www.w3.org/2001/XMLSchema#dateTime',
+                ]
+                : null;
+        };
         return [
             'o:name' => $this->resource->getName(),
-            'o:engine' => $this->engine()->getReference(),
+            'o:search_engine' => $this->searchEngine()->getReference()->jsonSerialize(),
             'o:settings' => $this->resource->getSettings(),
-            'o:created' => $this->getDateTime($this->resource->getCreated()),
-            'o:modified' => $modified ? $this->getDateTime($modified) : null,
+            'o:created' => $getDateTimeJsonLd($this->resource->getCreated()),
+            'o:modified' => $getDateTimeJsonLd($this->resource->getModified()),
         ];
     }
 
@@ -39,7 +46,7 @@ class SearchSuggesterRepresentation extends AbstractEntityRepresentation
             'force_canonical' => $canonical,
         ];
 
-        return $url('admin/search/suggester-id', $params, $options);
+        return $url('admin/search-manager/suggester-id', $params, $options);
     }
 
     public function siteUrl($siteSlug = null, $canonical = false)
@@ -52,10 +59,15 @@ class SearchSuggesterRepresentation extends AbstractEntityRepresentation
         return $this->resource->getName();
     }
 
-    public function engine(): \AdvancedSearch\Api\Representation\SearchEngineRepresentation
+    public function searchEngine(): \AdvancedSearch\Api\Representation\SearchEngineRepresentation
     {
         $searchEngine = $this->resource->getEngine();
         return $this->getAdapter('search_engines')->getRepresentation($searchEngine);
+    }
+
+    public function engineAdapter(): ?\AdvancedSearch\EngineAdapter\EngineAdapterInterface
+    {
+        return $this->searchEngine()->engineAdapter();
     }
 
     public function settings(): array
@@ -85,15 +97,20 @@ class SearchSuggesterRepresentation extends AbstractEntityRepresentation
     }
 
     /**
-     * @todo Remove site (but manage direct query).
-     * @todo Manage direct query here? Remove it?
+     * Adapted:
+     * @see \AdvancedSearch\Api\Representation\SearchConfigRepresentation::suggest()
+     * @see \AdvancedSearch\Api\Representation\SearchSuggesterRepresentation::suggest()
+     * @see \AdvancedSearch\Form\MainSearchForm::listValuesForField()
+     * @see \Reference\Mvc\Controller\Plugin\References
      */
     public function suggest(string $q, ?SiteRepresentation $site = null): Response
     {
         $query = new Query();
+
         $query->setQuery($q);
 
-        $user = $this->getServiceLocator()->get('Omeka\AuthenticationService')->getIdentity();
+        $services = $this->getServiceLocator();
+        $user = $services->get('Omeka\AuthenticationService')->getIdentity();
         // TODO Manage roles from modules and visibility from modules (access resources).
         $omekaRoles = [
             \Omeka\Permissions\Acl::ROLE_GLOBAL_ADMIN,
@@ -109,36 +126,76 @@ class SearchSuggesterRepresentation extends AbstractEntityRepresentation
 
         if ($site) {
             $query->setSiteId($site->id());
+            $siteSettings = $services->get('Omeka\Settings\Site');
+            $searchConfigId = (int) $siteSettings->get('advancedsearch_main_config');
+        } else {
+            $settings = $services->get('Omeka\Settings');
+            $searchConfigId = (int) $settings->get('advancedsearch_main_config');
         }
 
-        $engine = $this->engine();
-        $engineSettings = $engine->settings();
+        if ($searchConfigId) {
+            $api = $services->get('Omeka\ApiManager');
+            try {
+                /** @var \AdvancedSearch\Api\Representation\SearchConfigRepresentation $searchConfig*/
+                $searchConfig = $api->read('search_configs', ['id' => $searchConfigId])->getContent();
+                $aliases = $searchConfig->subSetting('index', 'aliases', []);
+                $fieldQueryArgs = $searchConfig->subSetting('index', 'query_args', []);
+                $query
+                    ->setAliases($aliases)
+                    ->setFieldsQueryArgs($fieldQueryArgs)
+                    ->setOption('remove_diacritics', (bool) $searchConfig->subSetting('q', 'remove_diacritics', false))
+                    ->setOption('default_search_partial_word', (string) $searchConfig->subSetting('q', 'default_search_partial_word', ''));
+            } catch (\Throwable $e) {
+                // No aliases.
+            }
+        }
+
+        $searchEngine = $this->searchEngine();
+        $searchEngineSettings = $searchEngine->settings();
         $suggesterSettings = $this->settings();
 
+        // Build suggest options, including Solr-specific settings if present.
+        $suggestOptions = [
+            'suggester' => $this->resource->getId(),
+            'mode_index' => $suggesterSettings['mode_index'] ?? 'start',
+            'mode_search' => $suggesterSettings['mode_search'] ?? 'start',
+            'length' => $suggesterSettings['length'] ?? 20,
+        ];
+
+        // Add Solr-specific options if configured.
+        if (!empty($suggesterSettings['solr_suggester_name'])) {
+            $suggestOptions['solr_suggester_name'] = $suggesterSettings['solr_suggester_name'];
+        } elseif (!empty($suggesterSettings['solr_field'])) {
+            $suggestOptions['solr_suggester_name'] = 'omeka_' . preg_replace('/[^a-z0-9_]/i', '_', strtolower($this->name()));
+        }
+        if (!empty($suggesterSettings['solr_fields'])) {
+            $suggestOptions['solr_fields'] = $suggesterSettings['solr_fields'];
+        }
+
         $query
-            ->setResources($engineSettings['resources'])
+            ->setResourceTypes($searchEngineSettings['resource_types'])
             ->setLimitPage(1, empty($suggesterSettings['limit']) ? \Omeka\Stdlib\Paginator::PER_PAGE : (int) $suggesterSettings['limit'])
-            ->setSuggestOptions([
-                'suggester' => $this->resource->getId(),
-                'direct' => !empty($suggesterSettings['direct']),
-                'mode_index' => $suggesterSettings['mode_index'] ?? 'start',
-                'mode_search' => $suggesterSettings['mode_search'] ?? 'start',
-                'length' => $suggesterSettings['length'] ?? 50,
-            ])
+            ->setSuggestOptions($suggestOptions)
             ->setSuggestFields($suggesterSettings['fields'] ?? [])
-            ->setExcludedFields($suggesterSettings['excluded_fields'] ?? []);
+            ->setExcludedFields($suggesterSettings['excluded_fields'] ?? [])
+        ;
 
         /** @var \AdvancedSearch\Querier\QuerierInterface $querier */
-        $querier = $engine
+        $querier = $searchEngine
             ->querier()
             ->setQuery($query);
         try {
             return $querier->querySuggestions();
         } catch (QuerierException $e) {
-            $message = new Message("Query error: %s\nQuery:%s", $e->getMessage(), json_encode($query->jsonSerialize(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)); // @translate
-            $this->logger()->err($message);
+            $message = new PsrMessage(
+                "Query error: {message}\nQuery:{query}", // @translate
+                ['message' => $e->getMessage(), 'query' => $query->jsonSerialize()]
+            );
+            // The details are logged only, not returned to the visitor.
+            $this->logger()->err($message->getMessage(), $message->getContext());
+            $translator = $services->get('MvcTranslator');
             return (new Response)
-                ->setMessage($message);
+                ->setMessage($translator->translate('An error occurred.')); // @translate
         }
     }
 }

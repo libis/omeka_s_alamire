@@ -2,7 +2,7 @@
 
 /*
  * Copyright BibLibre, 2016
- * Copyright Daniel Berthereau, 2017-2022
+ * Copyright Daniel Berthereau, 2017-2026
  *
  * This software is governed by the CeCILL license under French law and abiding
  * by the rules of distribution of free software.  You can use, modify and/ or
@@ -41,7 +41,7 @@ class SearchEngineAdapter extends AbstractEntityAdapter
     protected $sortFields = [
         'id' => 'id',
         'name' => 'name',
-        'adapter' => 'adapter',
+        'engine_adapter' => 'adapter',
         'created' => 'created',
         'modified' => 'modified',
     ];
@@ -49,7 +49,7 @@ class SearchEngineAdapter extends AbstractEntityAdapter
     protected $scalarFields = [
         'id' => 'id',
         'name' => 'name',
-        'adapter' => 'adapter',
+        'engine_adapter' => 'adapter',
         'settings' => 'settings',
         'created' => 'created',
         'modified' => 'modified',
@@ -80,10 +80,10 @@ class SearchEngineAdapter extends AbstractEntityAdapter
                 $this->createNamedParameter($qb, $query['name']))
             );
         }
-        if (isset($query['adapter'])) {
+        if (isset($query['engine_adapter'])) {
             $qb->andWhere($expr->eq(
                 'omeka_root.adapter',
-                $this->createNamedParameter($qb, $query['adapter']))
+                $this->createNamedParameter($qb, $query['engine_adapter']))
             );
         }
     }
@@ -94,18 +94,31 @@ class SearchEngineAdapter extends AbstractEntityAdapter
         if ($this->shouldHydrate($request, 'o:name')) {
             $entity->setName($request->getValue('o:name'));
         }
-        if ($this->shouldHydrate($request, 'o:adapter')) {
-            $entity->setAdapter($request->getValue('o:adapter'));
+        if ($this->shouldHydrate($request, 'o:engine_adapter')) {
+            $entity->setAdapter($request->getValue('o:engine_adapter'));
         }
         if ($this->shouldHydrate($request, 'o:settings')) {
             $entity->setSettings($request->getValue('o:settings') ?? []);
         }
+        $this->updateTimestamps($request, $entity);
     }
 
     public function validateEntity(EntityInterface $entity, ErrorStore $errorStore): void
     {
         if (!$entity->getName()) {
-            $errorStore->addError('o:name', 'The name cannot be empty.');
+            $errorStore->addError('o:name', 'The name cannot be empty.'); // @translate
+        }
+
+        // An engine is a real backend. There is one sql database, so the
+        // internal engine is a singleton; the visibility is a property of the
+        // query context, not of the engine.
+        if ($entity->getAdapter() === 'internal') {
+            foreach ($this->getEntityManager()->getRepository(\AdvancedSearch\Entity\SearchEngine::class)->findBy(['adapter' => 'internal']) as $other) {
+                if ($other->getId() !== $entity->getId()) {
+                    $errorStore->addError('o:engine_adapter', 'An internal search engine already exists: an engine is a real backend and there is only one sql database.'); // @translate
+                    break;
+                }
+            }
         }
     }
 }

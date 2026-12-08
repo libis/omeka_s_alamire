@@ -48,13 +48,15 @@ class Result implements \IteratorAggregate, \Countable
      *
      * @param string $key
      *
-     * @return FieldGroup|QueryGroup
+     * @return FieldGroup|QueryGroup|null
      */
     public function getGroup(string $key)
     {
         if (isset($this->groups[$key])) {
             return $this->groups[$key];
         }
+
+        return null;
     }
 
     /**

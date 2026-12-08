@@ -2,7 +2,7 @@
 
 /*
  * Copyright BibLibre, 2016
- * Copyright Daniel Berthereau, 2018-2021
+ * Copyright Daniel Berthereau, 2018-2026
  *
  * This software is governed by the CeCILL license under French law and abiding
  * by the rules of distribution of free software.  You can use, modify and/ or
@@ -34,51 +34,63 @@ use AdvancedSearch\Api\Representation\SearchEngineRepresentation;
 use AdvancedSearch\Query;
 use Laminas\Log\LoggerAwareInterface;
 use Laminas\ServiceManager\ServiceLocatorInterface;
-use Omeka\Entity\Resource;
+use Omeka\Api\Representation\AbstractResourceRepresentation;
 
-/**
- * The signature uses "IndexerInterface" instead of "self" for compatibility with php < 7.4.
- */
 interface IndexerInterface extends LoggerAwareInterface
 {
-    public function setServiceLocator(ServiceLocatorInterface $serviceLocator): IndexerInterface;
+    /**
+     * @deprecated Use factories.
+     */
+    public function setServiceLocator(ServiceLocatorInterface $services): self;
 
-    public function setSearchEngine(SearchEngineRepresentation $engine): IndexerInterface;
+    public function setSearchEngine(SearchEngineRepresentation $searchEngine): self;
 
     /**
      * Inidicate if the resource can be indexed.
      *
-     * @param string $resourceName The resource type ("items", "item_sets"…).
-     * @return bool
+     * @param string $resourceType May be "resources", "items", "item_sets"…
+     * Note that resources inclues items, media, etc.
      */
-    public function canIndex(string $resourceName): bool;
+    public function canIndex(string $resourceType): bool;
 
     /**
      * Reset the index.
      *
      * @param Query $query Allows to limit clearing to some resources.
-     * @return self
+     * @param bool $all For a multi-index engine (shared core), clear all
+     * indexes, included the ones managed externally, instead of the current
+     * engine only. Ignored when there is no query.
      */
-    public function clearIndex(?Query $query = null): IndexerInterface;
+    public function clearIndex(?Query $query = null, bool $all = false): self;
 
     /**
      * Index a resource.
      */
-    public function indexResource(Resource $resource): IndexerInterface;
+    public function indexResource(AbstractResourceRepresentation $resource): self;
 
     /**
      * Index multiple resources.
      *
-     * @param Resource[] $resources
+     * @param AbstractResourceRepresentation[] $resources
      */
-    public function indexResources(array $resources): IndexerInterface;
+    public function indexResources(array $resources): self;
 
     /**
      * Unindex a deleted resource.
      *
-     * @param string $resourceName The resource type ("items", "item_sets"…).
+     * @param string $resourceType May be "resources", "items", "item_sets"…
      * @param int $id
-     * @return self
      */
-    public function deleteResource(string $resourceName, $id): IndexerInterface;
+    public function deleteResource(string $resourceType, $id): self;
+
+    /**
+     * Hook called once by the indexing job after a full reindex completed.
+     *
+     * A reindex is full when it is not limited to some resources, even if the
+     * index was not cleared before. Lets an indexer finalize a pending
+     * migration of its engine, for instance dropping a renamed field once every
+     * document carries the new one, or purge the documents that were not
+     * reindexed. The default implementation does nothing.
+     */
+    public function onFullReindexed(): self;
 }

@@ -4,42 +4,33 @@ namespace AdvancedSearch\Form;
 
 use Laminas\Form\Element;
 use Laminas\Form\Fieldset;
-use Omeka\View\Helper\Api;
-use Omeka\View\Helper\Setting as SiteSetting;
+use Omeka\Form\Element as OmekaElement;
 
 class SearchingFormFieldset extends Fieldset
 {
     /**
-     * @var Api
+     * @var array
      */
-    protected $api;
+    protected $searchConfigs = [];
 
     public function init(): void
     {
-        $searchConfigs = $this->searchConfigs();
-
         $this
-            ->add([
-                'name' => 'o:block[__blockIndex__][o:data][heading]',
-                'type' => Element\Text::class,
-                'options' => [
-                    'label' => 'Block title', // @translate
-                ],
-                'attributes' => [
-                    'id' => 'searching-form-heading',
-                ],
-            ])
             ->add([
                 'name' => 'o:block[__blockIndex__][o:data][search_config]',
                 'type' => Element\Select::class,
                 'options' => [
                     'label' => 'Search config page', // @translate
-                    'info' => 'The request below will be checked against the matching form below. Keys unknown by the form will be removed.', // @translate
-                    'value_options' => $searchConfigs,
+                    'value_options' => [
+                        'default' => 'Search config of the site', // @translate
+                    ] + $this->searchConfigs,
+                    'empty_option' => '',
                 ],
                 'attributes' => [
                     'id' => 'searching-form-search-config',
+                    'class' => 'chosen-select',
                     'required' => true,
+                    'data-placeholder' => 'Select a search engine…', // @translate
                 ],
             ])
             ->add([
@@ -54,11 +45,39 @@ class SearchingFormFieldset extends Fieldset
                 ],
             ])
             ->add([
+                'name' => 'o:block[__blockIndex__][o:data][properties]',
+                'type' => OmekaElement\ArrayTextarea::class,
+                'options' => [
+                    'label' => 'Properties to display for each result', // @translate
+                    'info' => 'List of property terms to display below each result, one by line.', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'searching-form-properties',
+                    'rows' => 5,
+                    'placeholder' => <<<TXT
+                        dcterms:creator
+                        dcterms:date
+                        dcterms:subject
+                        TXT,
+                ],
+            ])
+            ->add([
+                'name' => 'o:block[__blockIndex__][o:data][autoscroll]',
+                'type' => Element\Checkbox::class,
+                'options' => [
+                    'label' => 'Auto-scroll to block', // @translate
+                    'info' => 'When enabled, the page will scroll to this block after form submission. Useful when the block is not at the top of the page.', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'searching-form-autoscroll',
+                ],
+            ])
+            ->add([
                 'name' => 'o:block[__blockIndex__][o:data][query]',
                 'type' => Element\Text::class,
                 'options' => [
                     'label' => 'Query', // @translate
-                    'info' => 'Display resources using this search query. Important: use the query of the engine you use, not the browse preview one.', // @translate
+                    'info' => 'Display resources using this search query. Important: use the format of the query of the engine (standard api request or solr).', // @translate
                 ],
                 'attributes' => [
                     'id' => 'searching-form-query',
@@ -75,58 +94,23 @@ class SearchingFormFieldset extends Fieldset
                     'id' => 'searching-form-query-filter',
                 ],
             ])
+            ->add([
+                'name' => 'o:block[__blockIndex__][o:data][link]',
+                'type' => Element\Text::class,
+                'options' => [
+                    'label' => 'Link to display', // @translate
+                    'info' => 'Formatted as "/url/full/path Label of the link".', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'search-form-link',
+                ],
+            ])
         ;
-
-        if (class_exists('BlockPlus\Form\Element\TemplateSelect')) {
-            $this
-                ->add([
-                    'name' => 'o:block[__blockIndex__][o:data][template]',
-                    'type' => \BlockPlus\Form\Element\TemplateSelect::class,
-                    'options' => [
-                        'label' => 'Template to display', // @translate
-                        'info' => 'Templates are in folder "common/block-layout" of the theme and should start with "searching-form".', // @translate
-                        'template' => 'common/block-layout/searching-form',
-                    ],
-                    'attributes' => [
-                        'id' => 'searching-form-template',
-                        'class' => 'chosen-select',
-                    ],
-                ]);
-        }
     }
 
-    protected function searchConfigs()
+    public function setSearchConfigs(array $searchConfigs): self
     {
-        /** @var \AdvancedSearch\Api\Representation\SearchConfigRepresentation[] $searchConfigs */
-        $searchConfigs = $this->api->search('search_configs')->getContent();
-
-        $configs = [];
-        foreach ($searchConfigs as $searchConfig) {
-            $configs[$searchConfig->id()] = sprintf('%s (/%s)', $searchConfig->name(), $searchConfig->path());
-        }
-
-        $siteSetting = $this->siteSetting;
-        $available = $siteSetting('advancedsearch_configs', []);
-        $configs = array_intersect_key($configs, array_flip($available));
-
-        // Set the main search config as default.
-        $default = $siteSetting('advancedsearch_main_config') ?: reset($available);
-        if (isset($configs[$default])) {
-            $configs = [$default => $configs[$default]] + $configs;
-        }
-
-        return $configs;
-    }
-
-    public function setApi(Api $api): self
-    {
-        $this->api = $api;
-        return $this;
-    }
-
-    public function setSiteSetting(SiteSetting $siteSetting): self
-    {
-        $this->siteSetting = $siteSetting;
+        $this->searchConfigs = $searchConfigs;
         return $this;
     }
 }

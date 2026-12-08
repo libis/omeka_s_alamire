@@ -2,7 +2,7 @@
 
 /*
  * Copyright BibLibre, 2016
- * Copyright Daniel Berthereau, 2017-2021
+ * Copyright Daniel Berthereau, 2017-2026
  *
  * This software is governed by the CeCILL license under French law and abiding
  * by the rules of distribution of free software.  You can use, modify and/ or
@@ -32,17 +32,13 @@ namespace AdvancedSearch\Form\Admin;
 
 use Laminas\Form\Element;
 use Laminas\Form\Form;
-use Laminas\I18n\Translator\TranslatorAwareInterface;
-use Laminas\I18n\Translator\TranslatorAwareTrait;
 
-class SearchEngineConfigureForm extends Form implements TranslatorAwareInterface
+class SearchEngineConfigureForm extends Form
 {
-    use TranslatorAwareTrait;
-
-    protected $apiManager;
-
     public function init(): void
     {
+        $isAdapterInternal = $this->getOption('is_adapter_internal');
+
         $this
             ->add([
                 'name' => 'o:name',
@@ -56,37 +52,94 @@ class SearchEngineConfigureForm extends Form implements TranslatorAwareInterface
                 ],
             ])
             ->add([
-                'name' => 'resources',
+                'name' => 'resource_types',
                 'type' => Element\MultiCheckbox::class,
                 'options' => [
-                    'label' => 'Resources indexed', // @translate
-                    'value_options' => $this->getResourcesOptions(),
+                    // The internal engine queries the database live: nothing
+                    // is indexed, the setting only limits the searchable
+                    // types.
+                    'label' => $isAdapterInternal
+                        ? 'Resources searchable' // @translate
+                        : 'Resources indexed and searchable', // @translate
+                    'label_attributes' => ['style' => 'display: block'],
+                    'value_options' => $this->getResourcesTypes(),
                 ],
                 'attributes' => [
-                    'id' => 'resources',
-                    'value' => ['items'],
+                    'id' => 'resource_types',
+                    'value' => [
+                        'items',
+                    ],
+                ],
+            ])
+        ;
+
+        // The visibility of the query (public on sites, user rights in admin
+        // and api) is a property of the query context, applied by the querier.
+        // This setting caps what gets indexed: a dedicated core indexed from
+        // public resources only is the strong protection against private
+        // metadata leak. Irrelevant for the internal engine, which queries the
+        // live database.
+        if (!$isAdapterInternal) {
+            $this->add([
+                'name' => 'visibility',
+                'type' => Element\Radio::class,
+                'options' => [
+                    'label' => 'Indexing visibility', // @translate
+                    'info' => 'Resources indexed in this engine. "Public only" makes the index itself safe for the public search, independently of the query filters.', // @translate
+                    'value_options' => [
+                        'all' => 'Public and private', // @translate
+                        'public' => 'Public only', // @translate
+                        'private' => 'Private only', // @translate
+                    ],
+                ],
+                'attributes' => [
+                    'id' => 'visibility',
+                    'value' => 'all',
                 ],
             ]);
+        }
+
+        // The internal engine queries the database live: indexing cannot be
+        // disabled and the option is irrelevant, so it is hidden. When the
+        // setting is absent, the controller defaults it to enabled.
+        if (!$isAdapterInternal) {
+            $this->add([
+                'name' => 'is_indexing_enabled',
+                'type' => Element\Checkbox::class,
+                'options' => [
+                    'label' => 'Indexing enabled', // @translate
+                    'checked_value' => 'true',
+                    'unchecked_value' => 'false',
+                ],
+                'attributes' => [
+                    'id' => 'is_indexing_enabled',
+                    'value' => 'true',
+                ],
+            ]);
+        }
     }
 
     /**
-     * Get the list of resource types.
+     * Get the list of the resource types to search.
      *
-     * @todo There may be other resources types to index for search: media, external resources types. See git history of this file.
-     *
-     * @return array
+     * @todo Get list from engine? See git commit 28b1787.
      */
-    protected function getResourcesOptions(): array
+    protected function getResourcesTypes(): array
     {
+        // Set the order for the results: item sets before items.
         return [
-            'items' => 'Items',
+            'resources' => 'Resources (mixed)', // @translate
             'item_sets' => 'Item sets',
+            'items' => 'Items',
+            'media' => 'Media',
+            // Value annotations are managed with resources.
+            // 'value_annotations' => 'Value annotations',
+            'annotations' => 'Annotations',
+            'digital_objects' => 'Digital objects',
+            'concepts' => 'Concepts', // @translate
+            // Not managed for now.
+            // 'site_pages' => 'Site pages',
         ];
     }
 
-    public function setApiManager($apiManager): self
-    {
-        $this->apiManager = $apiManager;
-        return $this;
-    }
 }

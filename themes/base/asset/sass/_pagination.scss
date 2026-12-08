@@ -1,0 +1,52 @@
+
+//pagination
+.pagination {
+  justify-content: flex-start;
+  gap: 5px;
+
+  .pagination-previous {
+    order: 0;
+    margin-left: 0;
+    padding-left: 0;
+  }
+
+  .pagination-previous,
+  .pagination-next {
+    visibility: hidden;
+    flex: 0;
+  }
+
+  .pagination-previous::before {
+    content: '\f104';
+  }
+
+  .pagination-next::before {
+    content: '\f105';
+  }
+
+  .pagination-next::before,
+  .pagination-previous::before {
+    font-family: "Font Awesome 5 Free";
+    font-weight: 700;
+    font-size: 22px;
+    visibility: visible;
+  }
+
+  span {
+    padding-left: 0.8rem;
+    font-style: italic;
+  }
+
+  form {
+    padding: 0 5px;
+
+    input {
+      padding: 3px;
+    }
+
+    span {
+      font-style: normal;
+      padding: 0;
+    }
+  }
+}

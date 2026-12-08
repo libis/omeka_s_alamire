@@ -14,12 +14,9 @@ if (PHP_VERSION_ID < 50600) {
             echo $err;
         }
     }
-    trigger_error(
-        $err,
-        E_USER_ERROR
-    );
+    throw new RuntimeException($err);
 }
 
 require_once __DIR__ . '/composer/autoload_real.php';
 
-return ComposerAutoloaderInit7fa0ab7637c6bd32c88f66de506b24ca::getLoader();
+return ComposerAutoloaderInitdb5e01bfb0d00d9e88ff0fcf11cb7058::getLoader();

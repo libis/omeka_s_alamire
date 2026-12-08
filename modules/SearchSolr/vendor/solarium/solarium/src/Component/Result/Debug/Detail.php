@@ -12,7 +12,7 @@ namespace Solarium\Component\Result\Debug;
 /**
  * Select component debug detail result.
  */
-class Detail
+class Detail implements \ArrayAccess
 {
     /**
      * Value.
@@ -36,7 +36,7 @@ class Detail
     protected $description;
 
     /**
-     * @var array
+     * @var \Solarium\Component\Result\Debug\Detail[]
      */
     protected $subDetails;
 
@@ -85,22 +85,105 @@ class Detail
     }
 
     /**
-     * @param array $subDetails
+     * @param \Solarium\Component\Result\Debug\Detail[]|array $subDetails
      *
-     * @return self
+     * @return self Provides fluent interface
      */
     public function setSubDetails(array $subDetails): self
     {
-        $this->subDetails = $subDetails;
+        $this->subDetails = [];
+        foreach ($subDetails as $subDetail) {
+            if ($subDetail instanceof Detail) {
+                $this->subDetails[] = $subDetail;
+            } else {
+                $this->subDetails[] = new Detail($subDetail['match'], $subDetail['value'], $subDetail['description']);
+            }
+        }
 
         return $this;
     }
 
     /**
-     * @return array
+     * @return \Solarium\Component\Result\Debug\Detail[]|null
      */
-    public function getSubDetails(): array
+    public function getSubDetails(): ?array
     {
         return $this->subDetails;
+    }
+
+    /**
+     * ArrayAccess implementation.
+     *
+     * @param mixed $offset
+     *
+     * @return bool
+     */
+    public function offsetExists($offset): bool
+    {
+        return \in_array($offset, ['match', 'value', 'description']);
+    }
+
+    /**
+     * ArrayAccess implementation.
+     *
+     * @param mixed $offset
+     *
+     * @return mixed
+     */
+    #[\ReturnTypeWillChange]
+    public function offsetGet($offset)
+    {
+        return $this->{$offset};
+    }
+
+    /**
+     * ArrayAccess implementation.
+     *
+     * @param mixed $offset
+     * @param mixed $value
+     */
+    public function offsetSet($offset, $value): void
+    {
+        // Details are immutable.
+    }
+
+    /**
+     * ArrayAccess implementation.
+     *
+     * @param mixed $offset
+     */
+    public function offsetUnset($offset): void
+    {
+        // Details are immutable.
+    }
+
+    /**
+     * Get a recursive dump of the debug details.
+     *
+     * @param int $depth
+     *
+     * @return string
+     */
+    public function debugDump(int $depth = 0): string
+    {
+        $string = '';
+        if ($this->match) {
+            $string .= str_repeat('... ', $depth).sprintf('%f', $this->value).' <= '.$this->description.PHP_EOL;
+            foreach ($this->getSubDetails() ?? [] as $subDetail) {
+                if ($subDetail->getMatch()) {
+                    $string .= $subDetail->debugDump($depth + 1);
+                }
+            }
+        }
+
+        return $string;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function __toString(): string
+    {
+        return $this->debugDump();
     }
 }

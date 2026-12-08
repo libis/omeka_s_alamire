@@ -4,12 +4,16 @@
  * @var \Omeka\Api\Representation\SiteRepresentation $site
  * @var \Omeka\Entity\User $user
  * @var array $links
+ * @var string|null $userLocale
  */
 
 $plugins = $this->getHelperPluginManager();
+$escape = $plugins->get('escapeHtml');
 $translate = $plugins->get('translate');
 $hyperlink = $plugins->get('hyperlink');
 $urlHelper = $plugins->get('url');
+$basePath = $plugins->get('basePath');
+$escapeAttr = $plugins->get('escapeHtmlAttr');
 
 $isGuest = !$this->userIsAllowed('Omeka\Controller\Admin\Index', 'index');
 $hasGuest = $plugins->has('GuestWidget');
@@ -23,7 +27,7 @@ $this->headLink()
 <?php if (isset($user)): ?>
     <div class="site-links">
     <?php foreach ($links as $link): ?>
-        <span class="admin <?= $link['resource'] . ' ' . $link['action'] ?>">
+        <span class="admin <?= $escapeAttr($link['resource'] . ' ' . $link['action']) ?>">
             <?= $hyperlink($link['text'], $link['url']) ?>
         </span>
     <?php endforeach; ?>
@@ -35,19 +39,21 @@ $this->headLink()
             $url = $isGuest
                 ? ($hasGuest ? $urlHelper('site/guest', ['site-slug' => $site->slug(), 'action' => 'me']) : '')
                 : $urlHelper('admin/id', ['controller' => 'user', 'id' => $user->getId()]);
-            echo sprintf($translate('Signed in as %s'), $url && ($hasGuest || !$isGuest) ? $hyperlink($user->getName(), $url) : $user->getName());
+            echo sprintf($translate('Signed in as %s', null, $userLocale), $url && ($hasGuest || !$isGuest) ? $hyperlink($user->getName(), $url) : $escape($user->getName()));
             ?>
         </span>
         <?php
-        $url = $hasGuest ? $urlHelper('site/guest/guest', ['site-slug' => $site->slug(), 'action' => 'logout'], ['query' => $this->params()->fromQuery() ?: []], true) : $urlHelper('logout');
-        echo $hyperlink($translate('Logout'), $url, ['class' => 'logout']);
+        $logoutQuery = $this->params()->fromQuery() ?: [];
+        $url = $hasGuest ? $this->url('site/guest/guest', ['site-slug' => $site->slug(), 'action' => 'logout']) . ($logoutQuery ? '?' . http_build_query($logoutQuery) : '') : $urlHelper('logout');
+        echo $hyperlink($translate('Logout', null, $userLocale), $url, ['class' => 'logout']);
         ?>
     </div>
 <?php else: ?>
     <span class="login">
         <?php
+        $loginQuery = $this->params()->fromQuery() ?: [];
         $url = $hasGuest
-            ? $urlHelper('site/guest/anonymous', ['site-slug' => $site->slug(), 'action' => 'login'], ['query' => $this->params()->fromQuery() ?: []], true)
+            ? $this->url('site/guest/anonymous', ['site-slug' => $site->slug(), 'action' => 'login']) . ($loginQuery ? '?' . http_build_query($loginQuery) : '')
             : $urlHelper('login');
         echo $hyperlink($translate('Log in'), $url, ['class' => 'login']);
         ?>

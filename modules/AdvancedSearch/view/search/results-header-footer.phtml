@@ -1,59 +1,129 @@
 <?php
 /**
  * @var \Laminas\View\Renderer\PhpRenderer $this
- * @var \Omeka\Api\Representation\SiteRepresentation $site
+ * @var \Omeka\Api\Representation\SiteRepresentation|null $site
  * @var \AdvancedSearch\Api\Representation\SearchConfigRepresentation $searchConfig
- * @var \AdvancedSearch\Api\Representation\SearchConfigRepresentation $searchPage Alias of $searchConfig
  * @var \AdvancedSearch\Query $query
  * @var \AdvancedSearch\Response $response
- * @var \Omeka\Api\Representation\ItemSetRepresentation $itemSet
- * @var string $resultPart
- * @var int $documentCount
+ * @var \Omeka\Api\Representation\ItemSetRepresentation|null $itemSet
+ * @var string $resultPart "header" or "footer"
+ *
+ * From themes:
+ * @var array $displayParts
+ * @var array $paginationPerPages
+ * @var string $sortFields
+ * @var string $gridListMode
+ * @var string $multiMode
  */
 
 $plugins = $this->getHelperPluginManager();
 $translate = $plugins->get('translate');
+$formatNumber = $plugins->get('formatNumber');
+
+// Check if Mapping module is active and map display is enabled.
+$mapDisplayEnabled = (bool) $searchConfig->subSetting('results', 'map_display');
+$hasMappingModule = class_exists('Mapping\Module', false);
+$showMapView = $mapDisplayEnabled && $hasMappingModule;
 
 // Default values of the module.
-$displayParts = [
+$defaultDisplayParts = [
     'search_filters' => 'header',
+    'active_facets' => 'none',
+    'total_results' => 'header',
+    'search_form_simple' => 'none',
+    'search_form_quick' => 'none',
     'paginator' => 'header',
-    'per_pages' => 'header',
+    'per_page' => 'header',
     'sort' => 'header',
     'grid_list' => 'header',
-    'grid_list_mode' => 'auto',
 ];
-$displayParts = $searchConfig ? $searchConfig->setting('display', $displayParts) : $displayParts;
-$displayParts = array_filter($displayParts, function ($v) use ($resultPart) { return in_array($v, [$resultPart, 'both']); });
+$displayParts ??= $searchConfig ? $searchConfig->setting('results', $defaultDisplayParts) : $defaultDisplayParts;
+$displayParts = array_filter($displayParts, fn ($v) => in_array($v, [$resultPart, 'both']));
 
-$paginationPerPages = isset($displayParts['per_pages']) ? $searchConfig->subSetting('pagination', 'per_pages') : [];
-$sortFields = isset($displayParts['sort']) ? $searchConfig->subSetting('sort', 'fields') : [];
-$gridListMode = $searchConfig->subSetting('display', 'grid_list_mode', 'auto');
-$multiMode = isset($displayParts['grid_list']) && !in_array($gridListMode, ['list_only', 'grid_only']);
+$paginationPerPages ??= isset($displayParts['per_page']) ? ($searchConfig->subSetting('results', 'per_page_list') ?: []) : [];
+$sortFields ??= isset($displayParts['sort']) ? $searchConfig->subSetting('results', 'sort_list') : [];
+$gridListMode ??= $searchConfig->subSetting('results', 'grid_list_mode', 'auto');
+$multiMode ??= isset($displayParts['grid_list']) && !in_array($gridListMode, ['list_only', 'grid_only']);
 ?>
 
+<?php
+$filtersMode = $searchConfig->subSetting('results', 'search_filters_mode', 'link_remove');
+$facetsMode = $searchConfig->subSetting('results', 'active_facets_mode', 'link_remove');
+$showFiltersFieldLabel = (bool) $searchConfig->subSetting('results', 'search_filters_field_label', true);
+$showFacetsFieldLabel = (bool) $searchConfig->subSetting('results', 'active_facets_field_label', true);
+?>
+
+<?php // Search filters. ?>
+
 <?php if (isset($displayParts['search_filters'])): ?>
-<?= $this->searchingFilters($searchConfig, $query, ['template' => 'common/search-filters-links']) ?>
+<?= $searchConfig->renderSearchFilters($query, ['show_field_label' => $showFiltersFieldLabel]) ?>
 <?php endif; ?>
 
-<?php if (isset($displayParts['paginator'])): ?>
-<div class="search-results-count">
-    <?= $this->pagination('common/pagination') ?>
+<?php // Active Facets. ?>
+
+<?php
+$activeFacets = $response->getActiveFacets();
+$hasRefineActive = trim((string) $query->getQueryRefine()) !== '';
+?>
+<?php if (isset($displayParts['active_facets']) && ($activeFacets || $hasRefineActive)): ?>
+<?php $facetActives = $plugins->get('facetActives'); ?>
+<?= $facetActives(null, $activeFacets, $searchConfig->setting('facet', []) + ['facets_mode' => $facetsMode, 'show_field_label' => $showFacetsFieldLabel]) ?>
+<?php endif; ?>
+
+<?php // Total results. ?>
+
+<?php if (isset($displayParts['total_results'])): ?>
+<div class="search-results-count-total">
+    <?php $totalResults = $response->getTotalResults(); ?>
+    <?= sprintf($totalResults <= 1 ? $translate('%s resource') : $translate('%s resources'), $formatNumber($totalResults)) ?>
 </div>
 <?php endif; ?>
+
+<?php // Search form simple. ?>
+
+<?php if (isset($displayParts['search_form_simple'])): ?>
+<?= $searchConfig->renderForm(['variant' => 'simple', 'skip_form_action' => true]) ?>
+<?php endif; ?>
+
+<?php // Search form quick. ?>
+
+<?php if (isset($displayParts['search_form_quick'])): ?>
+<?= $searchConfig->renderForm(['variant' => 'quick', 'skip_form_action' => true]) ?>
+<?php endif; ?>
+
+<?php // Pagination. ?>
+
+<?php if (isset($displayParts['paginator'])): ?>
+<div class="search-results-count <?= isset($displayParts['total_results']) ? '' : 'no-total-results' ?>">
+    <?= $this->paginationSearch() ?>
+</div>
+<?php endif; ?>
+
+<?php // Pagination per page. ?>
 
 <?php if (count($paginationPerPages)): ?>
 <?= $this->searchPaginationPerPageSelector($query, $paginationPerPages, true) ?>
 <?php endif; ?>
 
+<?php // Sort. ?>
+
 <?php if (count($sortFields)): ?>
-<?= $this->searchSortSelector($query, $sortFields, true) ?>
+<?= $this->searchSortSelector($query, $sortFields, ['as_url' => true, 'label' => $searchConfig->subSetting('results', 'label_sort')]) ?>
 <?php endif; ?>
 
+<?php // Grid/list/map. // TODO Ideally, list/grid should be buttons but with a light design, like a link. Or a switch. ?>
+
 <?php if ($multiMode): ?>
-<div class="search-results-display">
-    <a class="search-view-type search-view-type-list<?= $gridListMode === 'list' ? ' active' : '' ?>" href="#"><?= $translate('list') ?></a>
-    |
-    <a class="search-view-type search-view-type-grid<?= $gridListMode === 'grid' ? ' active' : '' ?>" href="#"><?= $translate('grid') ?></a>
+<?php $isList = $gridListMode === 'list'; ?>
+<?php $isGrid = in_array($gridListMode, ['grid', 'auto']); ?>
+<?php $isMap = $gridListMode === 'map'; ?>
+<div class="search-results-display" role="group" aria-label="<?= $this->escapeHtmlAttr($translate('Display mode')) ?>">
+    <button type="button" class="search-view-type search-view-type-list<?= $isList ? ' active' : '' ?>" aria-pressed="<?= $isList ? 'true' : 'false' ?>"><?= $translate('list') ?></button>
+    <span aria-hidden="true">|</span>
+    <button type="button" class="search-view-type search-view-type-grid<?= $isGrid ? ' active' : '' ?>" aria-pressed="<?= $isGrid ? 'true' : 'false' ?>"><?= $translate('grid') ?></button>
+    <?php if ($showMapView): ?>
+    <span aria-hidden="true">|</span>
+    <button type="button" class="search-view-type search-view-type-map<?= $isMap ? ' active' : '' ?>" aria-pressed="<?= $isMap ? 'true' : 'false' ?>"><?= $translate('map') ?></button>
+    <?php endif; ?>
 </div>
 <?php endif; ?>

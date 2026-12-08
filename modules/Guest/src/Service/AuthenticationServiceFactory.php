@@ -1,9 +1,10 @@
 <?php declare(strict_types=1);
+
 namespace Guest\Service;
 
 use Guest\Authentication\Adapter\PasswordAdapter;
 use Guest\Entity\GuestToken;
-use Interop\Container\ContainerInterface;
+use Psr\Container\ContainerInterface;
 use Laminas\Authentication\Adapter\Callback;
 use Laminas\Authentication\AuthenticationService;
 use Laminas\Authentication\Storage\NonPersistent;
@@ -25,11 +26,15 @@ class AuthenticationServiceFactory implements FactoryInterface
      * @return AuthenticationService
      * @see \Omeka\Service\AuthenticationServiceFactory
      */
-    public function __invoke(ContainerInterface $services, $requestedName, array $options = null)
+    public function __invoke(ContainerInterface $services, $requestedName, ?array $options = null)
     {
         // Copy of the Omeka service, with a Guest password adapter and one
         // line to set the token repository.
 
+        /**
+         * @var \Doctrine\ORM\EntityManager $entityManager
+         * @var \Omeka\Mvc\Status $status
+         */
         $entityManager = $services->get('Omeka\EntityManager');
         $status = $services->get('Omeka\Status');
 
@@ -38,13 +43,11 @@ class AuthenticationServiceFactory implements FactoryInterface
             ($status->needsVersionUpdate() && $status->needsMigration())
         ) {
             $storage = new NonPersistent;
-            $adapter = new Callback(function () {
-                return null;
-            });
+            $adapter = new Callback(fn () => null);
         } else {
             $userRepository = $entityManager->getRepository(User::class);
-            if ($status->isApiRequest()) {
-                // Authenticate using key for API requests.
+            if ($status->isKeyauthRequest()) {
+                // Authenticate using key for requests that require key authentication.
                 $keyRepository = $entityManager->getRepository(ApiKey::class);
                 $storage = new DoctrineWrapper(new NonPersistent, $userRepository);
                 $adapter = new KeyAdapter($keyRepository, $entityManager);
@@ -52,7 +55,7 @@ class AuthenticationServiceFactory implements FactoryInterface
                 // Authenticate using user/password for all other requests.
                 $storage = new DoctrineWrapper(new Session, $userRepository);
                 $adapter = new PasswordAdapter($userRepository);
-                $adapter->setTokenRepository($entityManager->getRepository(GuestToken::class));
+                $adapter->setGuestTokenRepository($entityManager->getRepository(GuestToken::class));
             }
         }
 

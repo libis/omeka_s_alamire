@@ -42,11 +42,11 @@ class Result implements \IteratorAggregate, \Countable
     /**
      * Constructor.
      *
-     * @param int   $numFound
-     * @param float $maxScore
-     * @param array $documents
+     * @param int        $numFound
+     * @param float|null $maxScore
+     * @param array      $documents
      */
-    public function __construct(int $numFound, float $maxScore = null, array $documents = [])
+    public function __construct(int $numFound, ?float $maxScore = null, array $documents = [])
     {
         $this->numFound = $numFound;
         $this->maximumScore = $maxScore;
@@ -54,7 +54,7 @@ class Result implements \IteratorAggregate, \Countable
     }
 
     /**
-     * get Solr numFound.
+     * Get Solr numFound.
      *
      * Returns the number of MLT documents found by Solr (this is NOT the
      * number of documents fetched from Solr!)

@@ -2,123 +2,158 @@
 
 namespace AdvancedSearch\Form;
 
-use AdvancedSearch\Form\Element\OptionalMultiCheckbox;
-use AdvancedSearch\Form\Element\OptionalSelect;
+use Common\Form\Element as CommonElement;
 use Laminas\Form\Element;
 use Laminas\Form\Fieldset;
-use Omeka\View\Helper\Api;
-use Omeka\View\Helper\Setting;
 
 class SettingsFieldset extends Fieldset
 {
-    /**
-     * @var Api
-     */
-    protected $api;
+    use TraitCommonSettings;
 
     /**
-     * @var Setting
+     * @var array
      */
-    protected $setting;
+    protected $searchConfigs = [];
+
+    /**
+     * @var array
+     */
+    protected $searchConfigsApi = [];
 
     protected $label = 'Advanced Search (admin board)'; // @translate
 
+    protected $elementGroups = [
+        'search_general' => 'Search', // @translate
+        'advanced_search' => 'Advanced Search (module)', // @translate
+    ];
+
     public function init(): void
     {
-        /** @var \AdvancedSearch\Api\Representation\SearchConfigRepresentation[] $searchConfigs */
-        $searchConfigs = $this->api->search('search_configs')->getContent();
-
-        $valueOptions = [];
-        $apiOptions = [];
-        foreach ($searchConfigs as $searchConfig) {
-            $labelSearchConfig = sprintf('%s (/%s)', $searchConfig->name(), $searchConfig->path());
-            $valueOptions[$searchConfig->id()] = $labelSearchConfig;
-            if ($searchConfig->formAdapter() instanceof \AdvancedSearch\FormAdapter\ApiFormAdapter) {
-                $apiOptions[$searchConfig->id()] = $labelSearchConfig;
-            }
-        }
-
-        $selectAllTerms = $this->setting->__invoke('advancedsearch_restrict_used_terms', false);
-
         $this
             ->setAttribute('id', 'advanced-search')
-            /** @deprecated Since Omeka v3.1 */
+            ->setOption('element_groups', $this->elementGroups)
+
+            ->initSearchFields()
+
             ->add([
-                'name' => 'advancedsearch_restrict_used_terms',
+                'name' => 'advancedsearch_cron_index',
                 'type' => Element\Checkbox::class,
                 'options' => [
-                    'label' => 'Restrict to used properties and resources classes', // @translate
-                    'info' => 'If checked, restrict the list of properties and resources classes to the used ones in advanced search form.', // @translate
+                    'element_group' => 'advanced_search',
+                    'label' => 'Enable automatic reindexation (daily cron)', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'advancedsearch_restrict_used_terms',
-                    'value' => $selectAllTerms,
+                    'id' => 'advancedsearch_cron_index',
                 ],
-            ]);
-
-        $this->add([
-            'name' => 'advancedsearch_main_config',
-            'type' => OptionalSelect::class,
-            'options' => [
-                'label' => 'Default search page (admin)', // @translate
-                'info' => 'This search engine is used in the admin bar.', // @translate
-                'value_options' => $valueOptions,
-                'empty_option' => 'Select the search engine for the admin bar…', // @translate
-            ],
-            'attributes' => [
-                'id' => 'advancedsearch_main_config',
-            ],
-        ]);
-
-        $this->add([
-            'name' => 'advancedsearch_configs',
-            'type' => OptionalMultiCheckbox::class,
-            'options' => [
-                'label' => 'Available search pages', // @translate
-                'value_options' => $valueOptions,
-            ],
-            'attributes' => [
-                'id' => 'advancedsearch_configs',
-            ],
-        ]);
-
-        $this->add([
-            'name' => 'advancedsearch_api_config',
-            'type' => OptionalSelect::class,
-            'options' => [
-                'label' => 'Page used for quick api search', // @translate
-                'info' => 'The method apiSearch() allows to do a quick search in some cases. It requires a mapping done with the Omeka api and the selected index.', // @translate
-                'value_options' => $apiOptions,
-                'empty_option' => 'Select the config for quick api search…', // @translate
-            ],
-            'attributes' => [
-                'id' => 'advancedsearch_api_config',
-            ],
-        ]);
-
-        $this->add([
-            'name' => 'advancedsearch_batch_size',
-            'type' => Element\Number::class,
-            'options' => [
-                'label' => 'Search batch size for reindexation', // @translate
-                'info' => 'Default is 100, but it can be adapted according to your resource average size, your mapping and your architecture.', // @translate
-            ],
-            'attributes' => [
-                'id' => 'advancedsearch_batch_size',
-                'min' => 1,
-            ],
-        ]);
+            ])
+            ->add([
+                'name' => 'advancedsearch_engine_fallback',
+                'type' => Element\Checkbox::class,
+                'options' => [
+                    'element_group' => 'advanced_search',
+                    'label' => 'Automatic fallback to the internal engine when Solr fails', // @translate
+                    'info' => 'When an external engine like Solr is unavailable, the searches use the internal sql engine, without the filters and facets specific to the external engine. An error is displayed on the pages of the search manager.', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'advancedsearch_engine_fallback',
+                ],
+            ])
+            ->add([
+                'name' => 'advancedsearch_fulltextsearch_alto',
+                'type' => Element\Checkbox::class,
+                'options' => [
+                    'element_group' => 'search_general',
+                    'label' => 'Add xml alto text to full text search', // @translate
+                    'info' => 'Allow to search text stored in xml alto files without including it in a property.', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'advancedsearch_fulltextsearch_alto',
+                ],
+            ])
+            ->add([
+                'name' => 'advancedsearch_main_config',
+                'type' => CommonElement\OptionalSelect::class,
+                'options' => [
+                    'element_group' => 'advanced_search',
+                    'label' => 'Default search page', // @translate
+                    'info' => 'The default search page of a site is set in the site settings; this one is used when a site has none, so it should be a page available in the sites.', // @translate
+                    'value_options' => $this->searchConfigs,
+                    'empty_option' => 'Select the default search page…', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'advancedsearch_main_config',
+                ],
+            ])
+            ->add([
+                'name' => 'advancedsearch_admin_config',
+                'type' => CommonElement\OptionalSelect::class,
+                'options' => [
+                    'element_group' => 'advanced_search',
+                    'label' => 'Default search page in admin side bar', // @translate
+                    'info' => 'A page available only in admin can be used here: unlike the default search page above, this one is never rendered by a site.', // @translate
+                    'value_options' => $this->searchConfigs,
+                    'empty_option' => 'Use the default search page…', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'advancedsearch_admin_config',
+                ],
+            ])
+            ->add([
+                'name' => 'advancedsearch_main_config_replace_quick',
+                'type' => Element\Checkbox::class,
+                'options' => [
+                    'element_group' => 'advanced_search',
+                    'label' => 'Replace the quick search of the admin side bar by this search page', // @translate
+                    'info' => 'By default, the search page is added below the quick search of Omeka, so the side bar has two search fields. When replaced, only the search page remains.', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'advancedsearch_main_config_replace_quick',
+                ],
+            ])
+            ->add([
+                'name' => 'advancedsearch_main_config_advanced_link',
+                'type' => CommonElement\OptionalRadio::class,
+                'options' => [
+                    'element_group' => 'advanced_search',
+                    'label' => 'Link to the advanced search below the search form', // @translate
+                    'info' => 'The dialog loads the form only at the first click, so it does not slow down the pages. A theme that displays its own panel in the header can keep "no" and fetch the url of the form itself.', // @translate
+                    'value_options' => [
+                        'dialog' => 'Yes, in a dialog', // @translate
+                        'page' => 'Yes, to the search page', // @translate
+                        '' => 'No', // @translate
+                    ],
+                ],
+                'attributes' => [
+                    'id' => 'advancedsearch_main_config_advanced_link',
+                    'value' => 'dialog',
+                ],
+            ])
+            ->add([
+                'name' => 'advancedsearch_api_config',
+                'type' => CommonElement\OptionalSelect::class,
+                'options' => [
+                    'element_group' => 'advanced_search',
+                    'label' => 'Quick api search via external search engine', // @translate
+                    'info' => 'The method apiSearch() allows to do a quick search in some cases. It requires a mapping done with the Omeka api and the selected index.', // @translate
+                    'value_options' => $this->searchConfigsApi,
+                    'empty_option' => 'Select the config for quick api search…', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'advancedsearch_api_config',
+                ],
+            ])
+        ;
     }
 
-    public function setApi(Api $api): Fieldset
+    public function setSearchConfigs(array $searchConfigs): self
     {
-        $this->api = $api;
+        $this->searchConfigs = $searchConfigs;
         return $this;
     }
 
-    public function setSetting(Setting $setting): Fieldset
+    public function setSearchConfigsApi(array $searchConfigsApi): self
     {
-        $this->setting = $setting;
+        $this->searchConfigsApi = $searchConfigsApi;
         return $this;
     }
 }

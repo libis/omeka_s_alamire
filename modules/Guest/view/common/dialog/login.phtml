@@ -1,0 +1,79 @@
+<?php
+/**
+ * @var \Laminas\View\Renderer\PhpRenderer $this
+ * @var \Omeka\Form\LoginForm|\UserNames\Form\LoginForm $form
+ */
+
+$plugins = $this->getHelperPluginManager();
+$url = $plugins->get('url');
+$setting = $plugins->get('setting');
+$escape = $plugins->get('escapeHtml');
+$translate = $plugins->get('translate');
+$hyperlink = $plugins->get('hyperlink');
+$basePath = $plugins->get('basePath');
+$siteSetting = $plugins->get('siteSetting');
+$escapeAttr = $plugins->get('escapeHtmlAttr');
+
+$site = $plugins->get('currentSite')();
+
+$htmlBefore = $siteSetting('guest_login_html_before');
+$htmlAfter = $siteSetting('guest_login_html_after');
+
+$isGuestOpen = $setting('guest_open') !== 'closed';
+$linkForForgotPassword = (bool) $siteSetting('guest_forgot_password_use_link_in_dialog_login');
+$linkForRegister = (bool) $siteSetting('guest_register_use_link_in_dialog_login');
+?>
+
+<dialog id="login" class="popup popup-dialog dialog-login" aria-labelledby="dialog-login-heading">
+    <div class="dialog-background">
+        <div class="dialog-panel">
+            <div class="dialog-header">
+                <button type="button" class="dialog-header-close-button">
+                    <span class="dialog-close" aria-hidden="true">🗙</span>
+                    <span class="dialog-close-label"><?= $this->translate('Close') ?></span>
+                </button>
+                <div class="dialog-messages" role="status" aria-live="polite">
+                </div>
+            </div>
+            <div class="dialog-contents">
+                <h2 id="dialog-login-heading" class="dialog-heading"><?= $translate('Log in') ?></h2>
+                <?php if ($htmlBefore): ?>
+                <div class="contents-before">
+                    <?= $htmlBefore ?>
+                </div>
+                <?php endif; ?>
+                <?php if ($form): ?>
+                <?= $this->form($form) ?>
+                <p class="dialog-link link-forgot-password">
+                    <?php if ($linkForForgotPassword): ?>
+                        <?= $hyperlink($translate('Forgot password?'), $site ? $this->url('site/guest/anonymous', ['site-slug' => $site->slug(), 'action' => 'forgot-password']) : $url('forgot-password'), ['class' => 'forgot-password']) ?>
+                    <?php else: ?>
+                        <button type="button" class="button-forgot-password" data-url="<?= $escapeAttr($site ? $this->url('site/guest/anonymous', ['site-slug' => $site->slug(), 'action' => 'forgot-password']) : $url('forgot-password')) ?>">
+                            <span><?= $escape($translate('Forgot password?')) ?></span>
+                        </button>
+                    <?php endif; ?>
+                </p>
+                <?php endif; ?>
+                <?php if ($isGuestOpen && $site): ?>
+                <p class="dialog-link link-register">
+                    <?php if ($linkForRegister): ?>
+                        <?= $hyperlink($translate('Register'), $url('site/guest/anonymous', ['site-slug' => $site->slug(), 'action' => 'register']), ['class' => 'register']) ?>
+                    <?php else: ?>
+                        <button type="button" class="button-register" data-url="<?= $escapeAttr($this->url('site/guest/anonymous', ['site-slug' => $site->slug(), 'action' => 'register'])) ?>">
+                            <span><?= $escape($translate('Register')) ?></span>
+                        </button>
+                    <?php endif; ?>
+                </p>
+                <?php endif; ?>
+                <?php if ($htmlAfter): ?>
+                <div class="contents-after">
+                    <?= $htmlAfter ?>
+                </div>
+                <?php endif; ?>
+            </div>
+            <div class="dialog-footer">
+                <?php $this->trigger('view.login.after'); ?>
+            </div>
+        </div>
+    </div>
+</dialog>

@@ -1,4 +1,5 @@
 <?php declare(strict_types=1);
+
 namespace BlockPlus\Site\BlockLayout;
 
 use Laminas\Dom\Query;
@@ -11,15 +12,15 @@ use Omeka\Api\Representation\SiteRepresentation;
 use Omeka\Entity\SitePageBlock;
 use Omeka\File\Downloader;
 use Omeka\Site\BlockLayout\AbstractBlockLayout;
+use Omeka\Site\BlockLayout\TemplateableBlockLayoutInterface;
 use Omeka\Stdlib\ErrorStore;
-use Omeka\Stdlib\HtmlPurifier;
 
 /**
  * Allow to display an external asset that is not a resource or an asset file.
  *
  * @link https://omeka.org/s/docs/user-manual/sites/site_pages/#media
  */
-class ExternalContent extends AbstractBlockLayout
+class ExternalContent extends AbstractBlockLayout implements TemplateableBlockLayoutInterface
 {
     use CommonTrait;
 
@@ -27,11 +28,6 @@ class ExternalContent extends AbstractBlockLayout
      * The default partial view script.
      */
     const PARTIAL_NAME = 'common/block-layout/external-content';
-
-    /**
-     * @var HtmlPurifier
-     */
-    protected $htmlPurifier;
 
     /**
      * @var array
@@ -49,12 +45,10 @@ class ExternalContent extends AbstractBlockLayout
     protected $downloader;
 
     public function __construct(
-        HtmlPurifier $htmlPurifier,
         array $whitelist,
         HttpClient $httpClient,
         Downloader $downloader
     ) {
-        $this->htmlPurifier = $htmlPurifier;
         $this->whitelist = $whitelist;
         $this->httpClient = $httpClient;
         $this->downloader = $downloader;
@@ -74,7 +68,6 @@ class ExternalContent extends AbstractBlockLayout
     {
         /**
          * @see \Omeka\Media\Ingester\OEmbed
-         * @see \Omeka\Site\BlockLayout\Html
          */
         $data = $block->getData();
 
@@ -133,18 +126,14 @@ class ExternalContent extends AbstractBlockLayout
             ];
         }
 
-        $data['html'] = isset($data['html'])
-            ? $this->fixEndOfLine($this->htmlPurifier->purify($data['html']))
-            : '';
-
         $block->setData($data);
     }
 
     public function form(
         PhpRenderer $view,
         SiteRepresentation $site,
-        SitePageRepresentation $page = null,
-        SitePageBlockRepresentation $block = null
+        ?SitePageRepresentation $page = null,
+        ?SitePageBlockRepresentation $block = null
     ) {
         // Factory is not used to make rendering simpler.
         $services = $site->getServiceLocator();
@@ -152,7 +141,7 @@ class ExternalContent extends AbstractBlockLayout
         $defaultSettings = $services->get('Config')['blockplus']['block_settings']['externalContent'];
         $blockFieldset = \BlockPlus\Form\ExternalContentFieldset::class;
 
-        $data = $block ? $block->data() + $defaultSettings : $defaultSettings;
+        $data = $block ? ($block->data() ?? []) + $defaultSettings : $defaultSettings;
 
         // TODO Manage multiple embedded resources with caption like media text.
         $data['embeds'] = empty($data['embeds'][0]['source'])
@@ -170,36 +159,28 @@ class ExternalContent extends AbstractBlockLayout
         return $view->formCollection($fieldset);
     }
 
-    public function render(PhpRenderer $view, SitePageBlockRepresentation $block)
+    public function render(PhpRenderer $view, SitePageBlockRepresentation $block, $templateViewScript = self::PARTIAL_NAME)
     {
-        $embeds = $block->dataValue('embeds', []);
-        $html = $block->dataValue('html', '');
-        if (!$embeds && !$html) {
+        $vars = ['block' => $block] + $block->data();
+
+        $vars['embeds'] ??= [];
+        if (!$vars['embeds']) {
             return '';
         }
 
-        $vars = [
-            'block' => $block,
-            'heading' => $block->dataValue('heading', ''),
-            'embeds' => $embeds,
-            'html' => $html,
-            'alignmentClass' => $block->dataValue('alignment', 'left'),
-            'showTitleOption' => $block->dataValue('show_title_option', 'item_title'),
-            'captionPosition' => $block->dataValue('caption_position', 'center'),
-            'linkText' => $block->dataValue('link_text', ''),
-            'linkUrl' => $block->dataValue('link_url', ''),
-        ];
-        $template = $block->dataValue('template', self::PARTIAL_NAME);
-        return $template !== self::PARTIAL_NAME && $view->resolver($template)
-            ? $view->partial($template, $vars)
-            : $view->partial(self::PARTIAL_NAME, $vars);
+        $vars['showTitleOption'] = $vars['show_title_option'] ?? 'item_title';
+        $vars['linkText'] = $vars['link_text'] ?? '';
+        $vars['linkUrl'] = $vars['link_url'] ?? '';
+
+        unset($vars['show_title_option'], $vars['link_text'], $vars['link_url']);
+
+        return $view->partial($templateViewScript, $vars);
     }
 
     public function getFulltextText(PhpRenderer $view, SitePageBlockRepresentation $block)
     {
         // TODO Add captions (they are not added in the core)?
-        return $block->dataValue('heading', '')
-            . ' ' . $block->dataValue('html', '');
+        return '';
     }
 
     /**

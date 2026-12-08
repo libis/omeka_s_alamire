@@ -2,7 +2,7 @@
 
 namespace SearchSolr\Schema;
 
-use Omeka\Stdlib\Message;
+use Common\Stdlib\PsrMessage;
 use Solarium\Exception\HttpException as SolariumException;
 
 /**
@@ -10,6 +10,11 @@ use Solarium\Exception\HttpException as SolariumException;
  */
 class Schema
 {
+    /**
+     * Seconds to wait for the schema of the core.
+     */
+    const TIMEOUT = 10;
+
     /**
      * @var string
      */
@@ -50,22 +55,43 @@ class Schema
      *
      * There is no method in php-solr to get the schema, so do request via http/https.
      *
+     * @todo Use Solarium to get schema.
+     *
      * @throws \Solarium\Exception\HttpException
      * @return array
      */
     public function getSchema(): array
     {
         if (!isset($this->schema)) {
-            $contents = @file_get_contents($this->schemaUrl);
+            // Without an explicit timeout, an unavailable Solr would block the
+            // page until "default_socket_timeout" (60s by default), and the
+            // schema is read by many admin pages.
+            $context = stream_context_create([
+                'http' => [
+                    'timeout' => self::TIMEOUT,
+                    'ignore_errors' => true,
+                ],
+                'ssl' => [
+                    'verify_peer' => false,
+                    'verify_peer_name' => false,
+                ],
+            ]);
+            $contents = @file_get_contents($this->schemaUrl, false, $context);
 
-            if ($contents === false) {
-                // False result might be because file_get_contents is disabled, trying with curl
+            // Retry with curl only when the function is disabled: else the
+            // two timeouts would add up on an unavailable Solr.
+            $isRemoteDisabled = !function_exists('file_get_contents')
+                || !filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN);
+            if ($contents === false && $isRemoteDisabled) {
                 if (function_exists('curl_init')) {
                     $curl = curl_init();
                     curl_setopt_array($curl, [
                         CURLOPT_RETURNTRANSFER => 1,
                         CURLOPT_URL => $this->schemaUrl,
                         CURLOPT_USERAGENT => 'curl/' . curl_version()['version'],
+                        CURLOPT_CONNECTTIMEOUT => self::TIMEOUT,
+                        CURLOPT_TIMEOUT => self::TIMEOUT,
+                        CURLOPT_SSL_VERIFYPEER => false,
                     ]);
                     $contents = curl_exec($curl);
                     curl_close($curl);
@@ -78,14 +104,14 @@ class Schema
                 $credentials = isset($parsed['username']) ? substr($parsed['username'], 0, 1) . '***:***@' : '';
                 $url = $parsed['scheme'] . '://' . $credentials . $parsed['host'] . ':' . $parsed['port'] . $parsed['path'];
                 if ($credentials) {
-                    $message = new Message(
-                        'Solr core is not available. Check config or certificate to get Solr core schema "%s".', // @translate
-                        $url
+                    $message = new PsrMessage(
+                        'Solr core is not available. Check config or certificate to get Solr core schema {url}.', // @translate
+                        ['url' => $url]
                     );
                 } else {
-                    $message = new Message(
-                        'Solr core is not available. Check config to get Solr core schema "%s".', // @translate
-                        $url
+                    $message = new PsrMessage(
+                        'Solr core is not available. Check config to get Solr core schema {url}.', // @translate
+                        ['url' => $url]
                     );
                 }
                 throw new SolariumException((string) $message);
@@ -97,9 +123,9 @@ class Schema
                 $parsed = parse_url($this->schemaUrl);
                 $credentials = isset($parsed['username']) ? substr($parsed['username'], 0, 1) . '***:***@' : '';
                 $url = $parsed['scheme'] . '://' . $credentials . $parsed['host'] . ':' . $parsed['port'] . $parsed['path'];
-                $message = new Message(
-                    'Response is not valid. Check output of %s, that should be valid json data.', // @translate
-                    $url
+                $message = new PsrMessage(
+                    'Response is not valid. Check output of {url}, that should be valid json data.', // @translate
+                    ['url' => $url]
                 );
                 throw new SolariumException((string) $message);
             }
@@ -109,9 +135,9 @@ class Schema
                 $parsed = parse_url($this->schemaUrl);
                 $credentials = isset($parsed['username']) ? substr($parsed['username'], 0, 1) . '***:***@' : '';
                 $url = $parsed['scheme'] . '://' . $credentials . $parsed['host'] . ':' . $parsed['port'] . $parsed['path'];
-                $message = new Message(
-                    'Response is not valid. Check output of %s, that should be a json with a key "schema".', // @translate
-                    $url
+                $message = new PsrMessage(
+                    'Response is not valid. Check output of {url}, that should be a json with a key "schema".', // @translate
+                    ['url' => $url]
                 );
                 throw new SolariumException((string) $message);
             }
@@ -135,7 +161,7 @@ class Schema
             $field = $this->getFieldsByName()[$name]
                 ?? $this->getDynamicFieldFor($name);
             if ($field) {
-                $type = $this->getType($field['type']);
+                $type = $this->getType($field['type']) ?? [];
                 $field = new Field($name, $field, $type);
             }
             $this->fields[$name] = $field;
@@ -149,7 +175,7 @@ class Schema
             $this->fieldsByName = [];
             try {
                 $schema = $this->getSchema();
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 return [];
             }
             foreach ($schema['fields'] as $field) {
@@ -196,7 +222,7 @@ class Schema
             $this->dynamicFieldsMap = [];
             try {
                 $schema = $this->getSchema();
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 return [];
             }
             foreach ($schema['dynamicFields'] as $field) {
@@ -224,7 +250,7 @@ class Schema
             $dynamicFieldsMapBy = [];
             try {
                 $schema = $this->getSchema();
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 return [];
             }
             foreach ($schema['dynamicFields'] as $field) {
@@ -239,13 +265,9 @@ class Schema
             default:
                 return $dynamicFieldsMapBy;
             case 'prefix':
-                return array_filter($dynamicFieldsMapBy, function ($v) {
-                    return !$v['is_suffix'];
-                });
+                return array_filter($dynamicFieldsMapBy, fn ($v) => !$v['is_suffix']);
             case 'suffix':
-                return array_filter($dynamicFieldsMapBy, function ($v) {
-                    return $v['is_suffix'];
-                });
+                return array_filter($dynamicFieldsMapBy, fn ($v) => $v['is_suffix']);
         }
     }
 
@@ -260,7 +282,7 @@ class Schema
             $this->typesByName = [];
             try {
                 $schema = $this->getSchema();
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 return [];
             }
             foreach ($schema['fieldTypes'] as $type) {

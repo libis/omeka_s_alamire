@@ -1,7 +1,7 @@
 <?php
 /*
  * Copyright BibLibre, 2016
- * Copyright Daniel Berthereau, 2017-2021
+ * Copyright Daniel Berthereau, 2017-2026
  *
  * This software is governed by the CeCILL license under French law and abiding
  * by the rules of distribution of free software.  You can use, modify and/ or
@@ -30,17 +30,44 @@
 /**
  * @var \Laminas\View\Renderer\PhpRenderer $this
  * @var \AdvancedSearch\Form\Admin\SearchEngineForm $form
+ * @var int $searchEngineId
+ * @var string $engineAdapterName
  */
 
-$translate = $this->plugin('translate');
+$plugins = $this->getHelperPluginManager();
+$url = $plugins->get('url');
+$escape = $plugins->get('escapeHtml');
+$translate = $plugins->get('translate');
+$assetUrl = $plugins->get('assetUrl');
+
+$this->headLink()
+    ->appendStylesheet($assetUrl('css/advanced-search-manager.css', 'AdvancedSearch'));
+$this->headScript()
+    ->appendFile($assetUrl('js/advanced-search-manager.js', 'AdvancedSearch'), 'text/javascript', ['defer' => 'defer']);
+
+$this->htmlElement('body')->appendAttribute('class', 'search-admin search-engine resource edit');
+
 $form->prepare();
 ?>
 
-<?= $this->pageTitle($translate('Edit search engine')) ?>
+<?= $this->pageTitle($translate('Edit search engine'), 1, $translate('Search manager')) ?>
+
+<?php // The connection of a solarium engine is edited on a separate page. ?>
+<?php $hasSolrTabs = $engineAdapterName === 'solarium' && class_exists(\SearchSolr\Module::class, false); ?>
+<nav class="section-nav">
+    <ul>
+        <li class="active"><a href="<?= $escape($url('admin/search-manager/engine-id', ['id' => $searchEngineId, 'action' => 'edit'])) ?>" aria-current="page"><?= $hasSolrTabs ? $translate('General') : $translate('Internal engine') ?></a></li>
+        <?php if ($hasSolrTabs): ?>
+        <li><a href="<?= $escape($url('admin/search-manager/solr/core-id', ['id' => $searchEngineId, 'action' => 'edit'])) ?>"><?= $translate('Solr core') ?></a></li>
+        <li><a href="<?= $escape($url('admin/search-manager/solr/core-id', ['id' => $searchEngineId, 'action' => 'show'])) ?>"><?= $translate('Indexes') ?></a></li>
+        <li><a href="<?= $escape($url('admin/search-manager/solr/core-id', ['id' => $searchEngineId, 'action' => 'show-indexing-stats'])) ?>"><?= $translate('Stats') ?></a></li>
+        <?php endif; ?>
+    </ul>
+</nav>
 
 <?= $this->form()->openTag($form) ?>
 <div id="page-actions">
-    <button type="submit"><?= $translate('Save') ?></button>
+    <button type="submit" class="button"><?= $translate('Save') ?></button>
 </div>
 <?= $this->formCollection($form) ?>
 <?php $this->trigger('view.edit.form.after'); ?>

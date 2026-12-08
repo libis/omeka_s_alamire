@@ -13,7 +13,7 @@ use Solarium\Core\Query\QueryInterface;
 use Symfony\Contracts\EventDispatcher\Event;
 
 /**
- * PreCreateQuery event, see Events for details.
+ * PreCreateQuery event, see {@see Events} for details.
  */
 class PreCreateQuery extends Event
 {
@@ -38,7 +38,7 @@ class PreCreateQuery extends Event
      * @param string     $type
      * @param array|null $options
      */
-    public function __construct(string $type, array $options = null)
+    public function __construct(string $type, ?array $options = null)
     {
         $this->type = $type;
         $this->options = $options;

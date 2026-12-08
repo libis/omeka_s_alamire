@@ -1,0 +1,279 @@
+<?php
+/**
+ * @var \Laminas\View\Renderer\PhpRenderer $this
+ * @var \Omeka\Api\Representation\SiteRepresentation|null $site
+ * @var \AdvancedSearch\Api\Representation\SearchConfigRepresentation $searchConfig
+ * @var \AdvancedSearch\Query $query
+ * @var \AdvancedSearch\Response $response
+ * @var string|null $resourceType The resource type may be "resources" or a specific one.
+ * @var \Omeka\Api\Representation\ItemSetRepresentation|null $itemSet
+ *
+ * From themes:
+ * @var string $gridListMode
+ * @var array $properties
+ */
+
+// A check is done: when page is not first, the resources may be empty even with results.
+$resources = $response->getResources($resourceType);
+if (!$resources) return;
+
+$plugins = $this->getHelperPluginManager();
+$escape = $plugins->get('escapeHtml');
+$assetUrl = $plugins->get('assetUrl');
+$translate = $plugins->get('translate');
+$hyperlink = $plugins->get('hyperlink');
+$easyMeta = $plugins->get('easyMeta');
+$thumbnail = $plugins->get('thumbnail');
+$escapeAttr = $plugins->get('escapeHtmlAttr');
+$escapeValueOrGetHtml = $plugins->get('escapeValueOrGetHtml');
+
+$selectionButton = $site && $plugins->has('selectionButton') && $this->siteSetting('selection_append_items_browse_individual') ? $plugins->get('selectionButton') : null;
+$contactUsSelector = $site && $plugins->has('contactUsSelector') && $this->siteSetting('contactus_append_items_browse_individual') ? $plugins->get('contactUsSelector') : null;
+
+// Can be simplified in a public theme.
+$setting = $plugins->get(isset($site) ? 'siteSetting' : 'setting');
+
+$siteSlug = isset($site) ? $site->slug() : null;
+
+$filterLocale = (bool) $setting('filter_locale_values');
+$lang = $plugins->get('lang')();
+$langValue = $filterLocale ? [$lang, ''] : null;
+
+$untitled = $translate('[Untitled]');
+
+$headingTerm = $setting('browse_heading_property_term');
+$bodyTerm = $setting('browse_body_property_term');
+
+$gridListMode ??= $searchConfig->subSetting('results', 'grid_list_mode', 'auto');
+
+// A list does not have html-code in a consistant user interface.
+$allowHtml = (bool) $searchConfig->subSetting('results', 'allow_html');
+
+$thumbnailMode = $searchConfig->subSetting('results', 'thumbnail_mode', 'default');
+$noThumbnail = $thumbnailMode === 'none';
+$allThumbnail = $thumbnailMode === 'all';
+$defaultThumbnail = $allThumbnail
+    ? sprintf('<img loading="lazy" src="%1$s" alt="%2$s" title="%2$s"/>', $assetUrl('thumbnails/default.png', 'Omeka', true), $translate('No media'))
+    : '';
+
+$thumbnailType = $searchConfig->subSetting('results', 'thumbnail_type', 'medium');
+
+// Allow block to override properties from search config.
+$properties = !empty($properties) ? $properties : $searchConfig->subSetting('results', 'properties', []);
+// The grid card may display its own properties; empty means the same list.
+$propertiesGrid = $searchConfig->subSetting('results', 'properties_grid', []) ?: $properties;
+$showProperties = !empty($properties) || !empty($propertiesGrid);
+
+// The pseudo-properties "header" and "body" allow to control the display of
+// the heading and of the description by mode. When a list uses neither, the
+// heading and the description are always displayed (previous behavior).
+$termsOf = fn (array $list): array => array_map(fn ($k, $v) => is_int($k) ? $v : $k, array_keys($list), array_values($list));
+$listTerms = $termsOf($properties);
+$gridTerms = $termsOf($propertiesGrid);
+$metaVisibility = function (string $meta) use ($listTerms, $gridTerms): string {
+    $hasMetaList = array_intersect(['header', 'body'], $listTerms) !== [];
+    $hasMetaGrid = array_intersect(['header', 'body'], $gridTerms) !== [];
+    $inList = !$hasMetaList || in_array($meta, $listTerms);
+    $inGrid = !$hasMetaGrid || in_array($meta, $gridTerms);
+    if ($inList && $inGrid) {
+        return '';
+    }
+    if ($inList) {
+        return ' only-list';
+    }
+    return $inGrid ? ' only-grid' : ' hidden-both';
+};
+$headingVisibility = $metaVisibility('header');
+$bodyVisibility = $metaVisibility('body');
+
+$showLocale = (bool) $setting('show_locale_label');
+
+// Render the properties of a resource as a definition list.
+$renderProperties = function ($resource, array $propertiesList, string $classes) use ($escape, $escapeAttr, $translate, $easyMeta, $langValue, $showLocale): string {
+    $html = '';
+    foreach ($propertiesList as $property => $propertyLabel) {
+        // The properties may be a simple list or a map with an optional label
+        // ("term => label").
+        if (is_int($property)) {
+            $property = $propertyLabel;
+            $propertyLabel = '';
+        }
+        // The heading and the body are rendered at their standard place.
+        if ($property === 'header' || $property === 'body') {
+            continue;
+        }
+        $values = $resource->value($property, ['all' => true, 'lang' => $langValue]);
+        if (!$values) {
+            continue;
+        }
+        $html .= '<div class="property">'
+            . '<dt>' . $escape($propertyLabel === '' ? $translate($easyMeta->propertyLabel($property)) : $translate($propertyLabel)) . '</dt>';
+        foreach ($values as $value) {
+            $valueType = $value->type();
+            $valueLang = $value->lang();
+            $class = ['value'];
+            if ('resource' === $valueType || strpos($valueType, 'resource') !== false) {
+                $class[] = 'resource';
+                $class[] = $escape($value->valueResource()->resourceName());
+            } elseif ('uri' === $valueType) {
+                $class[] = 'uri';
+            }
+            $html .= '<dd class="' . implode(' ', $class) . '"' . ($valueLang ? ' lang="' . $escapeAttr($valueLang) . '"' : '') . '>'
+                . ($showLocale && $valueLang ? '<span class="language">' . $escape($valueLang) . '</span>' : '')
+                . '<span class="value-content">' . $value->asHtml() . '</span>'
+                . (!$value->isPublic() ? '<span class="o-icon-private" role="img" aria-label="' . $escapeAttr($translate('Private')) . '"></span>' : '')
+                . '</dd>';
+        }
+        $html .= '</div>';
+    }
+    return $html === '' ? '' : '<dl class="properties' . ($classes === '' ? '' : ' ' . $classes) . '">' . $html . '</dl>';
+};
+?>
+
+<div class="result-list">
+    <?php /** @var \Omeka\Api\Representation\AbstractResourceEntityRepresentation $resource */
+    foreach ($resources as $resource):
+        $resourceUrl = isset($site) ? $resource->siteUrl($siteSlug) : $resource->adminUrl();
+        $resourceType = $resource->getControllerName();
+        $heading = $headingTerm ? $resource->value($headingTerm, ['default' => $untitled, 'lang' => $langValue]) : $resource->displayTitle($untitled, $langValue);
+        $body = $bodyTerm ? $resource->value($bodyTerm, ['lang' => $langValue, 'default' => '']) : $resource->displayDescription(null, $langValue);
+        $resourceThumbnail = $noThumbnail ? null : $thumbnail($resource, $thumbnailType);
+        
+        $type = "";
+        $template = $resource->resourceTemplate();
+        if($template):
+            $type = $template->label();
+        endif;
+       ?>
+    <div class="columns result-item" data-id="<?= $resource->id() ?>">
+        
+        <?php if (!$noThumbnail): ?>
+        <div class="column is-2">
+            <?php if ($resourceThumbnail || $allThumbnail): ?>
+            <?= $hyperlink->raw('<div class="image-parent">' . ($resourceThumbnail ?: $defaultThumbnail) . '</div>', $resourceUrl, ['class' => 'resource-link']) ?>
+            <?php endif; ?>
+        </div>
+        <?php endif; ?>
+        <div class="column resource-body resource-metadata">
+            
+            <h4 class="title is-6">
+            <?= $hyperlink->raw($escapeValueOrGetHtml($heading), $resourceUrl, ['class' => 'resource-link']) ?>
+            </h4>
+            <?php if($type):?>
+                <h5 class="subtitle is-7" style="font-weight:300;text-transform:uppercase;color:#a6361f;font-size:0.75rem;"><?php echo $type;?></h5>
+            <?php endif;?>    
+           
+            <?php if($resource->value('alamire:originGeneral')):?>  
+                <div class="columns resource-metadata-group" style="padding-bottom:0.5rem">                 
+                    <div class="column is-3" >
+                        <strong>Origin</strong>
+                    </div>
+                    <div class="column is-7" >
+                        <?php echo $resource->value('alamire:originGeneral')->asHtml();?>
+                    </div>
+                </div>       
+            <?php endif;?>
+            <?php if($resource->value('alamire:dateCreated')):?>  
+                <div class="columns resource-metadata-group" style="padding-bottom:0.5rem">                 
+                    <div class="column is-3" >
+                        <strong>Date / Date range</strong>
+                    </div>
+                    <div class="column is-7" >
+                        <?php echo $resource->value('alamire:dateCreated')->asHtml();?>
+                    </div>
+                </div>       
+            <?php endif;?>
+            <?php if($resource->value('alamire:holdingInstitution')):?>  
+                <div class="columns resource-metadata-group" style="padding-bottom:0.5rem">                 
+                    <div class="column is-3" >
+                        <strong>Holding institution</strong>
+                    </div>
+                    <div class="column is-7" >
+                        <?php echo $resource->value('alamire:holdingInstitution')->asHtml();?>
+                    </div>
+                </div>       
+            <?php endif;?>
+            <?php if($resource->value('alamire:creator_display')):?>  
+                <div class="columns resource-metadata-group" style="padding-bottom:0.5rem">                 
+                    <div class="column is-3" >
+                        <strong>Composer</strong>
+                    </div>
+                    <div class="column is-7" >
+                    <?php                        
+                        $cites = $resource->value('alamire:creator_display',array('all' => true));
+                        $sort_cites = array();
+                        foreach($cites as $cite):
+                            if(str_contains($cite->asHtml(),"$$")):
+                                $cite = explode(" $$ ",$cite->asHtml());    
+                                $comps = trim($cite[0]);
+                                $comps = explode(" (",$comps);
+                                if(!empty($comps[1])):
+                                    $type = $comps[1];
+                                    if($type == "credited)"):
+                                        $comp = $comps[0];
+                                    elseif($type == "stylistic)"):
+                                        $comp = "[".$comps[0]."]";
+                                    elseif($type == "contested)"):
+                                        $comp = "?".$comps[0];
+                                    endif;
+                                else:      
+                                    $comp = $comps[0];
+                                endif;   
+                                $sort_cites[trim($cite[1])] = $comp;
+                            else:
+                                echo $cite->asHtml();      
+                            endif;  
+                        endforeach;
+                        ksort($sort_cites);    
+                        echo reset($sort_cites);
+                    ?>
+                    </div>
+                </div>       
+            <?php endif;?>
+            <?php if($resource->value('alamire:voices')):?>  
+                <div class="columns resource-metadata-group" style="padding-bottom:0.5rem">                 
+                    <div class="column is-3">
+                        <strong>Voices</strong>
+                    </div>
+                    <div class="column is-7" >
+                        <?php echo $resource->value('alamire:voices')->asHtml();?>
+                    </div>
+                </div>       
+            <?php endif;?>
+
+            <?php if($resource->value('alamire:category')):?>  
+                <div class="columns resource-metadata-group" style="padding-bottom:0.5rem">                 
+                    <div class="column is-3">
+                        <strong>Category</strong>
+                    </div>
+                    <div class="column is-7">
+                        <?php echo $resource->value('alamire:category')->asHtml();?>
+                    </div>
+                </div>       
+            <?php endif;?>
+
+            <?php if ($description = $resource->displayDescription()): ?>
+            <div class="columns resource-metadata-group" style="padding-bottom:0.5rem;padding-top:0.5rem;">                 
+                <div class="column is-12" style="padding-bottom:1rem;padding-top:0rem;">
+                    <?= $description ?>
+                </div>
+            </div>                
+            <?php endif; ?>
+            <?php if ($showProperties): ?>
+            <?php if ($propertiesGrid === $properties): ?>
+            <?= $renderProperties($resource, $properties, '') ?>
+            <?php else: ?>
+            <?= $renderProperties($resource, $properties, 'only-list') ?>
+            <?= $renderProperties($resource, $propertiesGrid, 'only-grid') ?>
+            <?php endif; ?>
+            <?php endif; ?>
+        </div>
+        <?php if ($selectionButton): ?>
+        <?= $selectionButton($resource) ?>
+        <?php endif; ?>
+        <?php if ($contactUsSelector): ?>
+        <?= $contactUsSelector($resource) ?>
+        <?php endif; ?>
+    </div>
+    <?php endforeach; ?>
+</div>

@@ -1,4 +1,5 @@
 <?php declare(strict_types=1);
+
 namespace BlockPlus\Site\BlockLayout;
 
 use Laminas\View\Renderer\PhpRenderer;
@@ -6,8 +7,9 @@ use Omeka\Api\Representation\SitePageBlockRepresentation;
 use Omeka\Api\Representation\SitePageRepresentation;
 use Omeka\Api\Representation\SiteRepresentation;
 use Omeka\Site\BlockLayout\AbstractBlockLayout;
+use Omeka\Site\BlockLayout\TemplateableBlockLayoutInterface;
 
-class ItemSetShowcase extends AbstractBlockLayout
+class ItemSetShowcase extends AbstractBlockLayout implements TemplateableBlockLayoutInterface
 {
     /**
      * The default partial view script.
@@ -22,8 +24,8 @@ class ItemSetShowcase extends AbstractBlockLayout
     public function form(
         PhpRenderer $view,
         SiteRepresentation $site,
-        SitePageRepresentation $page = null,
-        SitePageBlockRepresentation $block = null
+        ?SitePageRepresentation $page = null,
+        ?SitePageBlockRepresentation $block = null
     ) {
         // Factory is not used to make rendering simpler.
         $services = $site->getServiceLocator();
@@ -31,7 +33,7 @@ class ItemSetShowcase extends AbstractBlockLayout
         $defaultSettings = $services->get('Config')['blockplus']['block_settings']['itemSetShowcase'];
         $blockFieldset = \BlockPlus\Form\ItemSetShowcaseFieldset::class;
 
-        $data = $block ? $block->data() + $defaultSettings : $defaultSettings;
+        $data = $block ? ($block->data() ?? []) + $defaultSettings : $defaultSettings;
 
         $dataForm = [];
         foreach ($data as $key => $value) {
@@ -46,33 +48,49 @@ class ItemSetShowcase extends AbstractBlockLayout
         return $view->formCollection($fieldset, false);
     }
 
-    public function render(PhpRenderer $view, SitePageBlockRepresentation $block)
+    public function render(PhpRenderer $view, SitePageBlockRepresentation $block, $templateViewScript = self::PARTIAL_NAME)
     {
         $api = $view->plugin('api');
 
         $itemSets = [];
         $itemSetIds = $block->dataValue('item_sets', []);
-        foreach ($itemSetIds as $id) {
-            $itemSet = $api->searchOne('item_sets', ['id' => $id])->getContent();
-            if ($itemSet) {
-                $itemSets[] = $itemSet;
-            }
+        if ($itemSetIds) {
+            $itemSets = $api->search('item_sets', ['id' => $itemSetIds, 'sort_by' => 'id', 'sort_order' => 'desc'])->getContent();
         }
 
         if (empty($itemSets)) {
             return '';
         }
 
+        // Order by selected ids (the API sorts by id desc by default).
+        $itemSetsById = [];
+        foreach ($itemSets as $itemSet) {
+            $itemSetsById[$itemSet->id()] = $itemSet;
+        }
+        $itemSets = [];
+        foreach ($itemSetIds as $id) {
+            if (isset($itemSetsById[(int) $id])) {
+                $itemSets[] = $itemSetsById[(int) $id];
+            }
+        }
+
+        $components = $block->dataValue('components') ?: [];
+
+        // For old themes.
+        $showTitleOption = in_array('heading', $components) ? 'item_set_title' : 'no_title';
+
         $vars = [
             'block' => $block,
-            'heading' => $block->dataValue('heading', ''),
             'itemSets' => $itemSets,
+            'components' => $components,
             'thumbnailType' => $block->dataValue('thumbnail_type', 'square'),
-            'showTitleOption' => $block->dataValue('show_title_option', 'item_title'),
+            'showTitleOption' => $showTitleOption,
         ];
-        $template = $block->dataValue('template', self::PARTIAL_NAME);
-        return $template !== self::PARTIAL_NAME && $view->resolver($template)
-            ? $view->partial($template, $vars)
-            : $view->partial(self::PARTIAL_NAME, $vars);
+        return $view->partial($templateViewScript, $vars);
+    }
+
+    public function getFulltextText(PhpRenderer $view, SitePageBlockRepresentation $block)
+    {
+        return strip_tags((string) $this->render($view, $block));
     }
 }

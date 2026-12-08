@@ -34,9 +34,14 @@ class CustomVocab extends AbstractEntity
     protected $itemSet;
 
     /**
-     * @Column(nullable=true, type="text")
+     * @Column(nullable=true, type="json")
      */
     protected $terms;
+
+    /**
+     * @Column(nullable=true, type="json")
+     */
+    protected $uris;
 
     /**
      * @ManyToOne(targetEntity="Omeka\Entity\User")
@@ -69,7 +74,7 @@ class CustomVocab extends AbstractEntity
         return $this->lang;
     }
 
-    public function setItemSet(ItemSet $itemSet = null)
+    public function setItemSet(?ItemSet $itemSet = null)
     {
         $this->itemSet = $itemSet;
     }
@@ -89,7 +94,17 @@ class CustomVocab extends AbstractEntity
         return $this->terms;
     }
 
-    public function setOwner(User $owner = null)
+    public function setUris($uris)
+    {
+        $this->uris = $uris;
+    }
+
+    public function getUris()
+    {
+        return $this->uris;
+    }
+
+    public function setOwner(?User $owner = null)
     {
         $this->owner = $owner;
     }

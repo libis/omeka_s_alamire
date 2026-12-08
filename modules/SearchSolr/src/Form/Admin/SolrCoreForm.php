@@ -2,7 +2,7 @@
 
 /*
  * Copyright BibLibre, 2016
- * Copyright Daniel Berthereau 2020-2023
+ * Copyright Daniel Berthereau, 2020-2026
  *
  * This software is governed by the CeCILL license under French law and abiding
  * by the rules of distribution of free software.  You can use, modify and/ or
@@ -39,21 +39,33 @@ class SolrCoreForm extends Form
     public function init(): void
     {
         $this
-            ->add([
-                'name' => 'o:name',
-                'type' => Element\Text::class,
-                'options' => [
-                    'label' => 'Name', // @translate
-                ],
-                'attributes' => [
-                    'id' => 'o-name',
-                    'required' => true,
-                    'placeholder' => 'omeka',
-                ],
-            ]);
+            ->setAttribute('id', 'solr-core-form');
+
+        // The name belongs to the engine: it is edited on the search engine
+        // form only, so it is asked only on creation.
+        if (empty($this->getOption('skip_name'))) {
+            $this
+                ->add([
+                    'name' => 'o:name',
+                    'type' => Element\Text::class,
+                    'options' => [
+                        'label' => 'Name', // @translate
+                    ],
+                    'attributes' => [
+                        'id' => 'o-name',
+                        'required' => true,
+                        'placeholder' => 'omeka',
+                    ],
+                ]);
+        }
 
         $settingsFieldset = new Fieldset('o:settings');
+        $this
+            ->add($settingsFieldset);
+
         $clientSettingsFieldset = new Fieldset('client');
+        $settingsFieldset
+            ->add($clientSettingsFieldset);
 
         $clientSettingsFieldset
             ->add([
@@ -106,6 +118,19 @@ class SolrCoreForm extends Form
                 ],
             ])
             ->add([
+                'name' => 'config_set',
+                'type' => Element\Text::class,
+                'options' => [
+                    'label' => 'Config set (to create the core)', // @translate
+                    'info' => 'Used only when creating the core on the server. The config set must exist in SOLR_HOME/configsets on the Solr server ("_default" is shipped with Solr). Leave empty when the core is created manually on the server.', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'config_set',
+                    'required' => false,
+                    'placeholder' => '_default',
+                ],
+            ])
+            ->add([
                 'name' => 'secure',
                 'type' => Element\Checkbox::class,
                 'options' => [
@@ -129,15 +154,38 @@ class SolrCoreForm extends Form
             ])
             ->add([
                 'name' => 'password',
-                'type' => Element\Text::class,
+                'type' => \Common\Form\Element\Secret::class,
                 'options' => [
                     'label' => 'Solr password', // @translate
-                    'info' => 'Note: the password is saved clear in the database, so it is recommended to create a specific user.', // @translate
+                    'info' => 'Note: the password is encrypted at rest when a secret key is set (auto-generated in config/secret_key.php on install, or the OMEKA_SECRET_KEY environment variable), otherwise it is stored clear. It is also recommended to use a specific user.', // @translate
                 ],
                 'attributes' => [
                     'id' => 'password',
                     'required' => false,
-                    'placeholder' => '******',
+                ],
+            ])
+            ->add([
+                'name' => 'admin_username',
+                'type' => Element\Text::class,
+                'options' => [
+                    'label' => 'Solr admin user (core operations)', // @translate
+                    'info' => 'Used only to create or delete cores on the server, which requires admin rights. Leave empty to reuse the Solr user above it it has admin rights.', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'admin_username',
+                    'required' => false,
+                ],
+            ])
+            ->add([
+                'name' => 'admin_password',
+                'type' => \Common\Form\Element\Secret::class,
+                'options' => [
+                    'label' => 'Solr admin password (core operations)', // @translate
+                    'info' => 'Note: the password is encrypted at rest when a secret key is set (auto-generated in config/secret_key.php on install, or the OMEKA_SECRET_KEY environment variable), otherwise it is stored clear. It is also recommended to use a specific user.', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'admin_password',
+                    'required' => false,
                 ],
             ])
             ->add([
@@ -156,23 +204,35 @@ class SolrCoreForm extends Form
                 'type' => Element\Radio::class,
                 'options' => [
                     'label' => 'Http request type', // @translate
-                    'info' => 'Choose if requests to Solr use "get" or "post".', // @translate
+                    'info' => 'With "get by default", only big queries use "post" (limit is 1024 bytes) and it avoids "414 URI too long" with many facets or filters, but post queries are not cached.With "get", requests always use "get" and fail when too long. So keep "post" unless an HTTP cache layer requires pure "get".', // @translate
                     'documentation' => 'https://solarium.readthedocs.io/en/latest/plugins/#postbigrequest-plugin',
                     'value_options' => [
-                        'post' => 'Post (allow big queries and numerous facets)', // @translate
-                        'get' => 'Get (cacheable)', // @translate
+                        'post' => '"Get" by default and "Post" for big queries (not cacheable)', // @translate
+                        'get' => '"Get" only (fail on big queries)', // @translate
                     ],
                 ],
                 'attributes' => [
+                    'id' => 'http_request_type',
                     'required' => false,
                     'value' => 'post',
                 ],
             ])
         ;
 
-        $settingsFieldset->add($clientSettingsFieldset);
-
         $settingsFieldset
+            ->add([
+                'name' => 'filter_resources',
+                'type' => Element\Text::class,
+                'options' => [
+                    'label' => 'Filter resources to index with a specific query', // @translate
+                    'info' => 'Allow to store only an item set, a template, an owner, a visibility, etc.', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'filter_resources',
+                    'value' => '',
+                    'required' => false,
+                ],
+            ])
             ->add([
                 'name' => 'support',
                 'type' => Element\Radio::class,
@@ -204,6 +264,18 @@ class SolrCoreForm extends Form
                 ],
             ])
             ->add([
+                'name' => 'index_name',
+                'type' => Element\Text::class,
+                'options' => [
+                    'label' => 'Solr index name for shared core', // @translate
+                    'info' => 'May be empty, or may be or may not be the same index name than the third party, depending on its configuration.', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'index_name',
+                    'required' => false,
+                ],
+            ])
+            ->add([
                 'name' => 'resource_languages',
                 // TODO The locale select is not working.
                 // 'type' => 'Omeka\Form\Element\LocaleSelect',
@@ -218,18 +290,7 @@ class SolrCoreForm extends Form
                     'placeholder' => 'fr de sp und',
                 ],
             ])
-            // TODO Replace the checkbox by a button.
-            ->add([
-                'name' => 'clear_full_index',
-                'type' => Element\Checkbox::class,
-                'options' => [
-                    'label' => 'Clear all indexes, included external ones', // @translate
-                    'info' => 'Warning: this button will clear all indexes on the core, included indexes externally managed if multi-index is set.', // @translate
-                ],
-                'attributes' => [
-                    'id' => 'clear_full_index',
-                ],
-            ]);
+        ;
 
         /*
         $settingsFieldset->get('resource_languages')
@@ -237,58 +298,46 @@ class SolrCoreForm extends Form
             ->setEmptyOption(null);
         */
 
-        $this->add($settingsFieldset);
-
+        // The query relevance settings (minimum match, tie breaker) are a facet
+        // of the query context: they are set by search page in its config.
         $querySettingsFieldset = new Fieldset('query');
-
         $querySettingsFieldset
-            ->add([
-                'name' => 'minimum_match',
-                'type' => Element\Text::class,
-                'options' => [
-                    'label' => 'Minimum match (or/and)', // @translate
-                    'info' => 'Integer "1" means "OR", "100%" means "AND". Complex expressions are possible, like "3<80%".
-If empty, the config of the solr core (solrconfig.xml) will be used.', // @translate
-                    'documentation' => 'https://solr.apache.org/guide/the-dismax-query-parser.html#mm-minimum-should-match-parameter',
-                ],
-                'attributes' => [
-                    'required' => false,
-                    'value' => '',
-                    'placeholder' => '3<80%',
-                ],
-            ])
-            ->add([
-                'name' => 'tie_breaker',
-                'type' => Element\Number::class,
-                'options' => [
-                    'label' => 'Tie breaker', // @translate
-                    'info' => 'Increase score according to the number of matched fields.
-If empty, the config of the solr core (solrconfig.xml) will be used.', // @translate
-                    'documentation' => 'https://solr.apache.org/guide/the-dismax-query-parser.html#the-tie-tie-breaker-parameter',
-                ],
-                'attributes' => [
-                    'id' => 'tie_breaker',
-                    'required' => false,
-                    'value' => '',
-                    'placeholder' => '0.15',
-                    'inclusive' => true,
-                    'min' => '0.0',
-                    'max' => '1.0',
-                    'step' => '0.01',
-                ],
-            ]);
+            ->setLabel('Query settings'); // @translate
+        $settingsFieldset
+            ->add($querySettingsFieldset);
+
+        // Add informational message about the copy field _text_.
+        $copyFieldInfo = $this->getOption('copy_field_info');
+        if ($copyFieldInfo) {
+            if ($copyFieldInfo['has_copy_field']) {
+                $fieldType = $copyFieldInfo['field_type'] ?? 'unknown';
+                $isOptimized = $fieldType === 'text_search';
+                $info = $isOptimized
+                    ? 'The catchall copy field "_text_" is present and uses the type "text_search" (Google-like search with EdgeNGram). To change it, use the "Search configuration" section in the core show page.' // @translate
+                    : 'The catchall copy field "_text_" is present and uses a standard type (strict matching). To change it, use the "Search configuration" section in the core show page.'; // @translate
+            } else {
+                $info = 'The catchall copy field "_text_" is not configured. Without it, full-text search will not return results. Use the "Create _text_" button in the core show page to create it.'; // @translate
+            }
+            $querySettingsFieldset
+                ->add([
+                    'name' => 'copy_field_info',
+                    'type' => Element\Hidden::class,
+                    'options' => [
+                        'label' => 'Catchall copy field', // @translate
+                        'info' => $info,
+                    ],
+                    'attributes' => [
+                        'id' => 'copy_field_info',
+                        'value' => '',
+                    ],
+                ]);
+        }
 
         // TODO Other fields (boost...) requires multiple fields. See https://secure.php.net/manual/en/class.solrdismaxquery.php.
-
-        $settingsFieldset->add($querySettingsFieldset);
 
         $inputFilter = $this->getInputFilter();
         $settingFilters = $inputFilter->get('o:settings');
         $settingFilters
-            ->add([
-                'name' => 'clear_full_index',
-                'required' => false,
-            ])
             ->add([
                 'name' => 'support',
                 'required' => false,
@@ -296,11 +345,15 @@ If empty, the config of the solr core (solrconfig.xml) will be used.', // @trans
         $settingFilters
             ->get('query')
             ->add([
-                'name' => 'tie_breaker',
+                'name' => 'copy_field_info',
                 'required' => false,
             ]);
         $settingFilters
             ->get('client')
+            ->add([
+                'name' => 'config_set',
+                'required' => false,
+            ])
             ->add([
                 'name' => 'secure',
                 'required' => false,
@@ -308,6 +361,11 @@ If empty, the config of the solr core (solrconfig.xml) will be used.', // @trans
             ->add([
                 'name' => 'bypass_certificate_check',
                 'required' => false,
-            ]);
+            ])
+            ->add([
+                'name' => 'http_request_type',
+                'required' => false,
+            ])
+        ;
     }
 }

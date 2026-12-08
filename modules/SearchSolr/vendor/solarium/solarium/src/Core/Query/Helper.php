@@ -10,6 +10,7 @@
 namespace Solarium\Core\Query;
 
 use Solarium\Exception\InvalidArgumentException;
+use Solarium\Support\Utility;
 
 /**
  * Query helper.
@@ -20,39 +21,31 @@ class Helper
 {
     /**
      * Placeholder pattern for use in the assemble method.
-     *
-     * @var string
      */
-    protected $placeHolderPattern = '/%(L|P|T|)(\d+)%/i';
+    protected string $placeHolderPattern = '/%(L|P|T|)(\d+)%/i';
 
     /**
      * Array of parts to use for assembling a query string.
-     *
-     * @var array
      */
-    protected $assembleParts;
+    protected array $assembleParts;
 
     /**
      * Counter to keep dereferenced params unique (within a single query instance).
-     *
-     * @var int
      */
-    protected $derefencedParamsLastKey = 0;
+    protected int $derefencedParamsLastKey = 0;
 
     /**
      * Solarium Query instance, optional.
      * Used for dereferenced params.
-     *
-     * @var QueryInterface
      */
-    protected $query;
+    protected ?QueryInterface $query;
 
     /**
      * Constructor.
      *
-     * @param QueryInterface $query
+     * @param QueryInterface|null $query
      */
-    public function __construct(QueryInterface $query = null)
+    public function __construct(?QueryInterface $query = null)
     {
         $this->query = $query;
     }
@@ -63,10 +56,10 @@ class Helper
      * A term is a single word.
      * All characters that have a special meaning in a Solr query are escaped.
      *
-     * If you want to use the input as a phrase please use the {@link phrase()}
-     * method, because a phrase requires much less escaping.\
+     * If you want to use the input as a phrase please use the {@link escapePhrase()}
+     * method, because a phrase requires much less escaping.
      *
-     * @see https://lucene.apache.org/solr/guide/the-standard-query-parser.html#escaping-special-characters
+     * @see https://solr.apache.org/guide/the-standard-query-parser.html#escaping-special-characters
      *
      * @param string $input
      *
@@ -74,9 +67,11 @@ class Helper
      */
     public function escapeTerm(string $input): string
     {
-        $pattern = '/( |\+|-|&&|\|\||!|\(|\)|\{|}|\[|]|\^|"|~|\*|\?|:|\/|\\\)/';
+        if (preg_match('/(^|\s)(AND|OR|TO)($|\s)/', strtoupper($input), $matches)) {
+            return $this->escapePhrase($input);
+        }
 
-        return preg_replace($pattern, '\\\$1', $input);
+        return preg_replace('/( |\+|-|&&|\|\||!|\(|\)|\{|}|\[|]|\^|"|~|\*|\?|:|\/|\\\)/', '\\\$1', $input);
     }
 
     /**
@@ -101,28 +96,65 @@ class Helper
     }
 
     /**
-     * Format a date to the expected formatting used in SOLR.
+     * Escape a local parameter value.
      *
-     * This format was derived to be standards compliant (ISO 8601)
-     * A date field shall be of the form 1995-12-31T23:59:59Z The trailing "Z" designates UTC time and is mandatory
+     * This method wraps the value in single quotes if it contains a space,
+     * a single quote, a double quote, or a right curly bracket. It backslash
+     * escapes single quotes and backslashes within that quoted string.
      *
-     * @see https://lucene.apache.org/solr/guide/working-with-dates.html#date-formatting
+     * If an optional pre-escaped separator character is passed, a backslash
+     * preceding this character will not be escaped with another backslash.
+     * {@internal Based on splitSmart() in org.apache.solr.common.util.StrUtils}
      *
-     * @param int|string|\DateTimeInterface $input accepted formats: timestamp, date string, DateTime or
+     * A value that doesn't require quoting is returned as is.
+     *
+     * @see https://solr.apache.org/guide/local-parameters-in-queries.html#basic-syntax-of-local-parameters
+     *
+     * @param string      $value
+     * @param string|null $preEscapedSeparator Separator character that is already escaped with a backslash
+     *
+     * @return string
+     */
+    public function escapeLocalParamValue(string $value, ?string $preEscapedSeparator = null): string
+    {
+        if (preg_match('/[ \'"}]/', $value)) {
+            $pattern = "/('|\\\\)/";
+
+            if (null !== $preEscapedSeparator) {
+                $char = preg_quote(substr($preEscapedSeparator, 0, 1), '/');
+                $pattern = "/('|\\\\(?!$char))/";
+            }
+
+            $value = "'".preg_replace($pattern, '\\\$1', $value)."'";
+        }
+
+        return $value;
+    }
+
+    /**
+     * Format a date to the expected formatting used in Solr.
+     *
+     * This format was derived to be standards compliant (ISO 8601).
+     * A date field shall be of the form 1995-12-31T23:59:59Z.
+     * The trailing "Z" designates UTC time and is mandatory.
+     *
+     * @see https://solr.apache.org/guide/working-with-dates.html#date-formatting
+     *
+     * @param int|string|\DateTimeInterface $input Accepted formats: timestamp, date string, DateTime or
      *                                             DateTimeImmutable
      *
-     * @return string|bool false is returned in case of invalid input
+     * @return string|false false is returned in case of invalid input
      */
-    public function formatDate($input)
+    public function formatDate($input): string|false
     {
         switch (true) {
-            // input of datetime object
             case $input instanceof \DateTimeInterface:
+                // input of DateTime or DateTimeImmutable object
                 $input = clone $input;
                 break;
-            // input of timestamp or date/time string
             case \is_string($input):
             case is_numeric($input):
+                // input of timestamp or date/time string
                 // if date/time string: convert to timestamp first
                 if (\is_string($input)) {
                     $input = strtotime($input);
@@ -135,26 +167,18 @@ class Helper
                     $input = false;
                 }
                 break;
-            // any other input formats can be added in additional cases here...
-            // case $input instanceof Zend_Date:
-
-            // unsupported input format
             default:
+                // unsupported input format
                 $input = false;
                 break;
         }
 
         // handle the filtered input
         if ($input) {
-            // when we get here the input is always a datetime object
+            // when we get here $input is always a DateTime or DateTimeImmutable object
             $input = $input->setTimezone(new \DateTimeZone('UTC'));
-            // Solr seems to require the format PHP erroneously declares as ISO8601.
-            /** @noinspection DateTimeConstantsUsageInspection */
-            $iso8601 = $input->format(\DateTimeInterface::ISO8601);
-            $iso8601 = strstr($iso8601, '+', true); //strip timezone
-            $iso8601 .= 'Z';
 
-            return $iso8601;
+            return $input->format('Y-m-d\TH:i:s\Z');
         }
 
         // unsupported input
@@ -167,41 +191,44 @@ class Helper
      * From and to can be any type of data. For instance int, string or point.
      * If they are null, then '*' will be used.
      *
-     * Example: rangeQuery('store', '45,-94', '46,-93', true, false)
+     * Example: rangeQuery('store', '45,-94', '46,-93')
      * Returns: store:[45,-94 TO 46,-93]
      *
-     * Example: rangeQuery('store', '5', '*', false)
-     * Returns: store:{"5" TO *}
+     * Example: rangeQuery('store', 5, null, false)
+     * Returns: store:{5 TO *}
      *
-     * @param string      $field
-     * @param string|null $from
-     * @param string|null $to
-     * @param bool        $inclusive TRUE if the the range should include the boundaries, FALSE otherwise
-     * @param bool        $escape    Whether the values should be escaped as phrase or not. Default is TRUE because
-     *                               escaping is correct for security reasons. But for location searches (point values),
-     *                               escaping would break the functionality
+     * Example: rangeQuery('price', 0, 10, [true, false])
+     * Returns: price:[0 TO 10}
+     *
+     * @param string                $field
+     * @param int|float|string|null $from
+     * @param int|float|string|null $to
+     * @param bool|bool[]           $inclusive TRUE or [TRUE, TRUE] for inclusive, FALSE or [FALSE, FALSE] for exclusive,
+     *                                         [TRUE, FALSE] for left-inclusive only, [FALSE, TRUE] for right-inclusive only
      *
      * @return string
      */
-    public function rangeQuery(string $field, ?string $from, ?string $to, bool $inclusive = true, bool $escape = true): string
+    public function rangeQuery(string $field, int|float|string|null $from, int|float|string|null $to, bool|array $inclusive = true): string
     {
         if (null === $from) {
             $from = '*';
-        } elseif ($escape) {
+        } elseif (!\is_int($from) && !\is_float($from) && !Utility::isPointValue($from)) {
             $from = $this->escapePhrase($from);
         }
 
         if (null === $to) {
             $to = '*';
-        } elseif ($escape) {
+        } elseif (!\is_int($to) && !\is_float($to) && !Utility::isPointValue($to)) {
             $to = $this->escapePhrase($to);
         }
 
-        if ($inclusive) {
-            return $field.':['.$from.' TO '.$to.']';
+        if (\is_array($inclusive)) {
+            list($leftInclusive, $rightInclusive) = $inclusive;
+        } else {
+            $leftInclusive = $rightInclusive = $inclusive;
         }
 
-        return $field.':{'.$from.' TO '.$to.'}';
+        return sprintf('%s:%s%s TO %s%s', $field, $leftInclusive ? '[' : '{', $from, $to, $rightInclusive ? ']' : '}');
     }
 
     /**
@@ -318,7 +345,18 @@ class Helper
         $output = '{!'.$name;
         foreach ($params as $key => $value) {
             if (!$dereferenced || $forceKeys || \is_int($key)) {
-                $output .= ' '.$key.'='.$value;
+                if (\is_array($value)) {
+                    if ('preFilter' === $key) {
+                        // preFilter is a special case, it needs to be split into multiple params
+                        $output .= ' '.$key.'='.implode(' '.$key.'=', $value);
+                        continue;
+                    }
+                    $value = implode(',', $value);
+                } elseif (\is_bool($value)) {
+                    $value = $value ? 'true' : 'false';
+                }
+
+                $output .= ' '.$key.'='.$this->escapeLocalParamValue($value);
             }
         }
         $output .= '}';
@@ -358,7 +396,7 @@ class Helper
      * %T4% = term-escaped
      *
      * Numbering starts at 1, so number 1 refers to the first entry
-     * of $parts (which has array key 0)
+     * of $parts (which has array key 0).
      * You can use the same part multiple times, even in multiple modes.
      * The mode letters are not case sensitive.
      *
@@ -386,7 +424,7 @@ class Helper
     /**
      * Render join localparams syntax.
      *
-     * @see https://lucene.apache.org/solr/guide/other-parsers.html#join-query-parser
+     * @see https://solr.apache.org/guide/other-parsers.html#join-query-parser
      *
      * @param string $from
      * @param string $to
@@ -407,7 +445,7 @@ class Helper
      *
      * This is a Solr 3.2+ feature.
      *
-     * @see https://lucene.apache.org/solr/guide/other-parsers.html#term-query-parser
+     * @see https://solr.apache.org/guide/other-parsers.html#term-query-parser
      *
      * @param string $field
      * @param float  $weight
@@ -424,7 +462,7 @@ class Helper
      *
      * This is a Solr 3.4+ feature.
      *
-     * @see https://lucene.apache.org/solr/guide/common-query-parameters.html#cache-parameter
+     * @see https://solr.apache.org/guide/common-query-parameters.html#cache-parameter
      *
      * @param bool       $useCache
      * @param float|null $cost
@@ -433,7 +471,7 @@ class Helper
      *
      * @deprecated Will be removed in Solarium 6. Use FilterQuery::setCache() and FilterQuery::setCost() instead.
      */
-    public function cacheControl(bool $useCache, float $cost = null): string
+    public function cacheControl(bool $useCache, ?float $cost = null): string
     {
         $cache = 'false';
 
@@ -454,6 +492,12 @@ class Helper
      * Filters control characters that cause issues with servlet containers.
      *
      * Mainly useful to filter data before adding it to a document for the update query.
+     * Removing restricted XML chars:
+     * [#x1-#x8] | [#xB-#xC] | [#xE-#x1F] | [#x7F] | [#x80-#x84] | [#x86-#x9F].
+     * And [#xFDD0-#xFDDF] | [#xFFFE-#xFFFF] | [#xnFFFE-#xnFFFF] where n [1;10]
+     * Remove [#x0], this is not described in XML standard, but it was removed
+     * in previous version.
+     * Inspired by UTF8Utils::checkForIllegalCodepoints.
      *
      * @param string $data
      *
@@ -461,7 +505,19 @@ class Helper
      */
     public function filterControlCharacters(string $data): string
     {
-        return preg_replace('@[\x00-\x08\x0B\x0C\x0E-\x1F]@', ' ', $data);
+        return preg_replace('/
+          [\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F] # U+0000 to U+0008, U+000B, U+000C, U+000E to U+001F and U+007F
+        |
+          \\xC2[\\x80-\\x84\\x86\\x9F] # U+0080 to U+0084, U+0086 to U+009F
+        |
+          \\xED(?:\\xA0[\\x80-\\xFF]|[\\xA1-\\xBE][\\x00-\\xFF]|\\xBF[\\x00-\\xBF]) # U+D800 to U+DFFFF
+        |
+          \\xEF\\xB7[\\x90-\\xAF] # U+FDD0 to U+FDEF
+        |
+          \\xEF\\xBF[\\xBE\\xBF] # U+FFFE and U+FFFF
+        |
+          [\\xF0-\\xF4][\\x8F-\\xBF]\\xBF[\\xBE\\xBF] # U+nFFFE and U+nFFFF (1 <= n <= 10_{16})
+        /x', ' ', $data);
     }
 
     /**
@@ -512,5 +568,139 @@ class Helper
         }
 
         return $value;
+    }
+
+    /**
+     * Render a knn filter.
+     *
+     * The knn k-nearest neighbors query parser matches k-nearest documents to
+     * the target vector.
+     *
+     * @param string            $field
+     * @param float[]           $vector
+     * @param int|null          $topK
+     * @param array|string|null $preFilter
+     * @param array|string|null $includeTags
+     * @param array|string|null $excludeTags
+     *
+     * @return string
+     */
+    public function knn(string $field, array $vector, ?int $topK = null, array|string|null $preFilter = null, array|string|null $includeTags = null, array|string|null $excludeTags = null): string
+    {
+        $params = $this->getCommonVectorParams($field, $preFilter, $includeTags, $excludeTags);
+        if (null !== $topK) {
+            $params['topK'] = $topK;
+        }
+
+        return $this->qparser(
+            'knn',
+            $params,
+        ).$this->getFloatList($vector);
+    }
+
+    /**
+     * Render a knn_text_to_vector filter.
+     *
+     * The knn_text_to_vector query parser encode a textual query to a vector
+     * using a dedicated Large Language Model(fine tuned for the task of
+     * encoding text to vector for sentence similarity) and matches k-nearest
+     * neighbours documents to such query vector.
+     *
+     * @param string            $model
+     * @param string            $field
+     * @param string            $query
+     * @param int|null          $topK
+     * @param array|string|null $preFilter
+     * @param array|string|null $includeTags
+     * @param array|string|null $excludeTags
+     *
+     * @return string
+     */
+    public function knnTextToVector(string $model, string $field, string $query, ?int $topK = null, array|string|null $preFilter = null, array|string|null $includeTags = null, array|string|null $excludeTags = null): string
+    {
+        $params = $this->getCommonVectorParams($field, $preFilter, $includeTags, $excludeTags);
+        $params['model'] = $model;
+        if (null !== $topK) {
+            $params['topK'] = $topK;
+        }
+
+        return $this->qparser(
+            'knn_text_to_vector',
+            $params,
+        ).$query;
+    }
+
+    /**
+     * Render a vectorSimilarity filter.
+     *
+     * The vectorSimilarity vector similarity query parser matches documents
+     * whose similarity with the target vector is a above a minimum threshold.
+     *
+     * @param string            $field
+     * @param float[]           $vector
+     * @param float             $minReturn
+     * @param string            $minTraverse
+     * @param array|string|null $preFilter
+     * @param array|string|null $includeTags
+     * @param array|string|null $excludeTags
+     *
+     * @return string
+     */
+    public function vectorSimilarity(string $field, array $vector, float $minReturn, string $minTraverse = '-Infinity', array|string|null $preFilter = null, array|string|null $includeTags = null, array|string|null $excludeTags = null): string
+    {
+        $params = $this->getCommonVectorParams($field, $preFilter, $includeTags, $excludeTags);
+        $params['minReturn'] = $minReturn;
+        $params['minTraverse'] = $minTraverse;
+
+        return $this->qparser(
+            'vectorSimilarity',
+            $params,
+        ).$this->getFloatList($vector);
+    }
+
+    /**
+     * Get common knn and vector filter parameters.
+     *
+     * @param string            $field
+     * @param array|string|null $preFilter
+     * @param array|string|null $includeTags
+     * @param array|string|null $excludeTags
+     *
+     * @return array
+     */
+    protected function getCommonVectorParams(string $field, array|string|null $preFilter = null, array|string|null $includeTags = null, array|string|null $excludeTags = null): array
+    {
+        $params = [
+            'f' => $field,
+        ];
+        if (null !== $preFilter) {
+            $params['preFilter'] = $preFilter;
+        }
+        if (null !== $includeTags) {
+            $params['includeTags'] = $includeTags;
+        }
+        if (null !== $excludeTags) {
+            $params['excludeTags'] = $excludeTags;
+        }
+
+        return $params;
+    }
+
+    /**
+     * Get a float list as a string.
+     *
+     * @param float[] $values
+     *
+     * @return string
+     */
+    protected function getFloatList(array $values): string
+    {
+        return '['.implode(', ', array_map(function ($value) {
+            if ($value == (int) $value) {
+                return number_format($value, 1, '.', '');
+            }
+
+            return (string) $value;
+        }, $values)).']';
     }
 }

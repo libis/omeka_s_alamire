@@ -1,0 +1,116 @@
+<?php
+/**
+ * @var \Laminas\View\Renderer\PhpRenderer $this
+ * @var string $name
+ * @var array $facetValues With value and count.
+ * @var array $options Facets options, including "min", "max", "step".
+ * @var string|null $from
+ * @var string|null $to
+ * @var string|null $fromUrl
+ * @var string|null $toUrl
+ * @var int $total Total resources matching range. Currently always 0.
+ *
+ * @see https://medium.com/@predragdavidovic10/native-dual-range-slider-html-css-javascript-91e778134816
+ */
+
+// The div.range-progress allows to highlight gradient in any browser, chrome included.
+
+$plugins = $this->getHelperPluginManager();
+$translate = $plugins->get('translate');
+$escapeAttr = $plugins->get('escapeHtmlAttr');
+
+$isFacetModeDirect = in_array($options['mode'] ?? null, ['link', 'js']);
+
+$min = (string) ($options['min'] ?? '');
+$max = (string) ($options['max'] ?? '');
+$step = (string) ($options['step'] ?? '');
+$minMaxStep = ($min === '' ? '' : ' min="' . $escapeAttr($min) . '"')
+    . ($max === '' ? '' : ' max="' . $escapeAttr($max) . '"')
+    . ($step === '' ? '' : ' step="' . $escapeAttr($step) . '"');
+
+$appendButton = $options['mode'] !== 'button';
+
+$facetLabel = isset($options['label']) ? $translate($options['label']) : $name;
+$labelFrom = sprintf($translate('%s: from'), $facetLabel); // @translate
+$labelTo = sprintf($translate('%s: to'), $facetLabel); // @translate
+
+$scaleMode = $options['scale_mode'] ?? 'linear';
+$scaleBreakpoints = $options['scale_breakpoints'] ?? [];
+$scaleShowTicks = !empty($options['scale_show_ticks']);
+$isPiecewise = $scaleMode === 'piecewise' && is_array($scaleBreakpoints) && count($scaleBreakpoints) >= 2;
+$isLog = $scaleMode === 'log' && is_numeric($min) && is_numeric($max) && (float) $max > (float) $min;
+
+$logValueToPos = function ($val) use ($min, $max): float {
+    $a = (float) $min;
+    $b = (float) $max;
+    if ($val <= $a) return 0.0;
+    if ($val >= $b) return 100.0;
+    $denom = log10($b - $a + 1.0);
+    return $denom > 0 ? 100.0 * log10($val - $a + 1.0) / $denom : 0.0;
+};
+
+$valueToPos = function ($val, array $bp): float {
+    if ($val <= $bp[0][0]) return $bp[0][1];
+    $last = count($bp) - 1;
+    if ($val >= $bp[$last][0]) return $bp[$last][1];
+    for ($i = 0; $i < $last; $i++) {
+        if ($val >= $bp[$i][0] && $val <= $bp[$i + 1][0]) {
+            return $bp[$i][1] + ($bp[$i + 1][1] - $bp[$i][1]) * ($val - $bp[$i][0]) / ($bp[$i + 1][0] - $bp[$i][0]);
+        }
+    }
+    return $bp[$last][1];
+};
+
+if ($isPiecewise) {
+    $sliderMinMaxStep = ' min="0" max="100" step="any"';
+    $valFromForSlider = is_numeric($from ?? $min) ? (string) $valueToPos((float) ($from ?? $min), $scaleBreakpoints) : '0';
+    $valToForSlider = is_numeric($to ?? $max) ? (string) $valueToPos((float) ($to ?? $max), $scaleBreakpoints) : '100';
+    $rangeDoubleData = ' data-scale-mode="piecewise" data-scale-breakpoints="' . $escapeAttr(json_encode($scaleBreakpoints)) . '"'
+        . ($scaleShowTicks ? ' data-scale-ticks="1"' : '');
+} elseif ($isLog) {
+    $sliderMinMaxStep = ' min="0" max="100" step="any"';
+    $valFromForSlider = is_numeric($from ?? $min) ? (string) $logValueToPos((float) ($from ?? $min)) : '0';
+    $valToForSlider = is_numeric($to ?? $max) ? (string) $logValueToPos((float) ($to ?? $max)) : '100';
+    $rangeDoubleData = ' data-scale-mode="log"'
+        . ' data-scale-min="' . $escapeAttr((string) $min) . '"'
+        . ' data-scale-max="' . $escapeAttr((string) $max) . '"'
+        . ($scaleShowTicks ? ' data-scale-ticks="1"' : '');
+} else {
+    $sliderMinMaxStep = $minMaxStep;
+    $valFromForSlider = $from ?? $min;
+    $valToForSlider = $to ?? $max;
+    $rangeDoubleData = '';
+}
+?>
+
+<div class="facet-items facet-range-double range-double"<?= $rangeDoubleData ?>>
+    <div class="range-sliders">
+        <div class="range-progress"></div>
+        <input class="range-slider-from" type="range" name="facet[<?= $name ?>][from]" aria-label="<?= $escapeAttr($labelFrom) ?>" value="<?= $escapeAttr((string) $valFromForSlider) ?>"<?= $sliderMinMaxStep ?><?= $isFacetModeDirect ? ' data-url="' . $escapeAttr($fromUrl ?? '') . '"' : '' ?>/>
+        <input class="range-slider-to" type="range" name="facet[<?= $name ?>][to]" aria-label="<?= $escapeAttr($labelTo) ?>" value="<?= $escapeAttr((string) $valToForSlider) ?>"<?= $sliderMinMaxStep ?><?= $isFacetModeDirect ? ' data-url="' . $escapeAttr($toUrl ?? '') . '"' : '' ?>/>
+        <?php if ($isPiecewise && $scaleShowTicks): ?>
+        <div class="range-ticks">
+            <?php foreach ($scaleBreakpoints as [$tickValue, $tickPos]): ?>
+            <span class="range-tick" style="left:<?= $escapeAttr((string) $tickPos) ?>%" title="<?= $escapeAttr((string) $tickValue) ?>"><?= $this->escapeHtml((string) $tickValue) ?></span>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+    </div>
+    <div class="range-numerics<?= $appendButton ? ' range-numerics-button' : '' ?>">
+        <div class="range-numeric">
+            <?php /*
+            <span class="range-numeric-label range-numeric-from-label"><?= $escape($translate('from')) ?></span>
+            */ ?>
+            <input class="range-numeric-from" aria-label="<?= $escapeAttr($labelFrom) ?>" type="number" value="<?= $escapeAttr($from ?? $min) ?>"<?= $minMaxStep ?><?= $isFacetModeDirect ? ' data-url="' . $escapeAttr($fromUrl ?? '') . '"' : '' ?>/>
+        </div>
+        <div class="range-numeric">
+            <?php /*
+            <span class="range-numeric-label range-numeric-to-label"><?= $escape($translate('to')) ?></span>
+            */ ?>
+            <input class="range-numeric-to" aria-label="<?= $escapeAttr($labelTo) ?>" type="number" value="<?= $escapeAttr($to ?? $max) ?>"<?= $minMaxStep ?><?= $isFacetModeDirect ? ' data-url="' . $escapeAttr($toUrl ?? '') . '"' : '' ?>/>
+        </div>
+        <?php if ($options['mode'] !== 'button'): ?>
+        <button type="submit" class="button-submit range-double-submit"><?= $translate('Ok') ?></button>
+        <?php endif; ?>
+    </div>
+</div>

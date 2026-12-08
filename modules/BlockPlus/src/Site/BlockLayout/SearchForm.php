@@ -1,4 +1,5 @@
 <?php declare(strict_types=1);
+
 namespace BlockPlus\Site\BlockLayout;
 
 use Laminas\View\Renderer\PhpRenderer;
@@ -6,8 +7,9 @@ use Omeka\Api\Representation\SitePageBlockRepresentation;
 use Omeka\Api\Representation\SitePageRepresentation;
 use Omeka\Api\Representation\SiteRepresentation;
 use Omeka\Site\BlockLayout\AbstractBlockLayout;
+use Omeka\Site\BlockLayout\TemplateableBlockLayoutInterface;
 
-class SearchForm extends AbstractBlockLayout
+class SearchForm extends AbstractBlockLayout implements TemplateableBlockLayoutInterface
 {
     /**
      * The default partial view script.
@@ -22,8 +24,8 @@ class SearchForm extends AbstractBlockLayout
     public function form(
         PhpRenderer $view,
         SiteRepresentation $site,
-        SitePageRepresentation $page = null,
-        SitePageBlockRepresentation $block = null
+        ?SitePageRepresentation $page = null,
+        ?SitePageBlockRepresentation $block = null
     ) {
         // Factory is not used to make rendering simpler.
         $services = $site->getServiceLocator();
@@ -31,7 +33,7 @@ class SearchForm extends AbstractBlockLayout
         $defaultSettings = $services->get('Config')['blockplus']['block_settings']['searchForm'];
         $blockFieldset = \BlockPlus\Form\SearchFormFieldset::class;
 
-        $data = $block ? $block->data() + $defaultSettings : $defaultSettings;
+        $data = $block ? ($block->data() ?? []) + $defaultSettings : $defaultSettings;
 
         $dataForm = [];
         foreach ($data as $key => $value) {
@@ -44,13 +46,37 @@ class SearchForm extends AbstractBlockLayout
         return $view->formCollection($fieldset);
     }
 
-    public function render(PhpRenderer $view, SitePageBlockRepresentation $block)
+    public function render(PhpRenderer $view, SitePageBlockRepresentation $block, $templateViewScript = self::PARTIAL_NAME)
     {
-        $vars = $block->data();
-        unset($vars['template']);
-        $template = $block->dataValue('template', self::PARTIAL_NAME);
-        return $template !== self::PARTIAL_NAME && $view->resolver($template)
-            ? $view->partial($template, $vars)
-            : $view->partial(self::PARTIAL_NAME, $vars);
+        $vars = ['block' => $block] + $block->data();
+
+        $searchConfig = $vars['search_config'] ?? '';
+        if ($searchConfig === 'omeka') {
+            $searchConfig = null;
+        } else {
+            $searchConfigId = empty($searchConfig) || $searchConfig === 'default' ? null : (int) $searchConfig;
+            /** @var \AdvancedSearch\Api\Representation\SearchConfigRepresentation $searchConfig */
+            $searchConfig = $view->getSearchConfig($searchConfigId);
+            if ($searchConfig && !$searchConfig->form()) {
+                $message = new \Common\Stdlib\PsrMessage(
+                    'The search config "{search_slug}" has no form associated.', // @translate
+                    // Support of old version of module AdvancedSearch.
+                    ['search_slug' => method_exists($searchConfig, 'path') ? $searchConfig->path() : $searchConfig->slug()]
+                );
+                $view->logger()->err($message);
+                return '';
+            }
+        }
+        $vars['searchConfig'] = $searchConfig;
+        unset($vars['search_config']);
+
+        if (empty($vars['link'])) {
+            $link = [];
+        } else {
+            $link = explode(' ', $vars['link'], 2);
+            $vars['link'] = ['url' => trim($link[0]), 'label' => trim($link[1] ?? '')];
+        }
+
+        return $view->partial($templateViewScript, $vars);
     }
 }

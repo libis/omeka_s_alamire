@@ -2,21 +2,23 @@
 /**
  * @var \Laminas\View\Renderer\PhpRenderer $this
  * @var \Omeka\Api\Representation\SitePageBlockRepresentation $block
- * @var string $heading
  * @var int $root
  * @var string $term
  * @var string $resource
  * @var int $expanded
  */
 
-$escape = $this->plugin('escapeHtml');
-$api = $this->api();
+$plugins = $this->getHelperPluginManager();
+$url = $plugins->get('url');
+$api = $plugins->get('api');
+$escape = $plugins->get('escapeHtml');
+$escapeAttr = $plugins->get('escapeHtmlAttr');
 
 // Avoid infinite loop.
 $maxLevel = 20;
 // Allow to get url quickly.
 $tempPlaceholder = '00999999990999999001';
-$url = str_replace(['controller', $tempPlaceholder], ['{controller}', '{reference}'], $this->url('site/resource-id', ['controller' => 'controller', 'action' => 'show', 'id' => $tempPlaceholder], true));
+$url = strtr($url('site/resource-id', ['controller' => 'controller', 'action' => 'show', 'id' => $tempPlaceholder], true), ['controller' => '{controller}', $tempPlaceholder => '{reference}']);
 $resourceNames = [
     'items' => 'item',
     'item_sets' => 'item-set',
@@ -26,7 +28,7 @@ $resourceNames = [
 $filterLocale = (bool) $this->siteSetting('filter_locale_values');
 $lang = $filterLocale ? $this->lang() : null;
 
-$treeMenu = function ($resource, $level = 0) use (&$treeMenu, $term, $api, $escape, $expanded, $maxLevel, $url, $resourceNames, $lang) {
+$treeMenu = function ($resource, $level = 0) use (&$treeMenu, $term, $api, $escape, $escapeAttr, $expanded, $maxLevel, $url, $resourceNames, $lang) {
     if (!$resource || $level > $maxLevel):
         return;
     endif;
@@ -43,7 +45,7 @@ $treeMenu = function ($resource, $level = 0) use (&$treeMenu, $term, $api, $esca
     ?>
     <li class="nav-item has-treeview<?php if ($level < $expanded): ?> menu-open<?php endif; ?>">
         <i class="nav-icon fas <?= $children ? 'fa-plus' : 'fa-minus' ?>"></i>
-        <a href="<?= str_replace(['{controller}', '{reference}'], [$resourceNames[$resource->resourceName()], $resource->id()], $url) ?>" class="nav-link">
+        <a href="<?= $escapeAttr(strtr($url, ['{controller}' => $resourceNames[$resource->resourceName()], '{reference}' => $resource->id()])) ?>" class="nav-link">
             <span class="ml-2"><?= $escape($title) ?></span>
         </a>
         <ul class="nav nav-treeview"<?php if ($level >= $expanded): ?> style="display: none;"<?php endif; ?>>
@@ -65,9 +67,6 @@ $treeMenu = function ($resource, $level = 0) use (&$treeMenu, $term, $api, $esca
 </style>
 
 <div class="block block-tree-structure">
-<?php if (!empty($heading)): ?>
-    <h2><?= $escape($heading) ?></h2>
-    <?php endif; ?>
     <?php $current = $api->read('resources', ['id' => $root])->getContent(); ?>
     <?php if ($current): ?>
     <ul class="nav flex-column treeview mb-3">

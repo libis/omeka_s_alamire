@@ -1,77 +1,45 @@
 {
-    "name": "daniel-km/omeka-s-module-search",
-    "description": "Module for Omeka S to add improved search capabilities: auto-suggest, filters, facets, etc.",
-    "type": "library",
-    "license": "CECILL-2.1",
-    "authors": [
-        {
-            "name": "Daniel Berthereau",
-            "email": "Daniel.git@Berthereau.net"
-        }
-    ],
-    "homepage": "https://gitlab.com/Daniel-KM/Omeka-S-module-AdvancedSearch",
-    "support": {
-        "issues": "https://gitlab.com/Daniel-KM/Omeka-S-module-AdvancedSearch/-/issues",
-        "forum": "https://forum.omeka.org/"
-    },
+    "name": "daniel-km/omeka-s-module-advanced-search",
+    "type": "omeka-s-module",
+    "description": "Module for Omeka S: Improve search with new fields, aggregated properties, auto-suggest, filters, facets, specific pages, etc.",
     "keywords": [
         "Omeka S",
         "Omeka S module",
         "search",
-        "auto-suggestion",
+        "advanced search",
+        "auto-suggest",
         "filter",
         "facet",
-        "solr"
+        "admin",
+        "curation"
     ],
-    "repositories": [
+    "license": "CECILL-2.1",
+    "homepage": "https://gitlab.com/Daniel-KM/Omeka-S-module-AdvancedSearch",
+    "authors": [
         {
-            "type": "package",
-            "package": {
-                "name": "devbridge/jquery-autocomplete",
-                "version": "1.4.11",
-                "type": "omeka-addon-asset",
-                "dist": {
-                    "type": "file",
-                    "url": "https://github.com/devbridge/jQuery-Autocomplete/raw/master/dist/jquery.autocomplete.min.js",
-                    "reference": ""
-                }
-            }
+            "name": "Daniel Berthereau",
+            "email": "Daniel.packagist@Berthereau.net"
         }
     ],
-    "require": {
-        "oomphinc/composer-installers-extender": "^2.0",
-        "devbridge/jquery-autocomplete": "1.4.11"
+    "support": {
+        "issues": "https://gitlab.com/Daniel-KM/Omeka-S-module-AdvancedSearch/-/work_items",
+        "forum": "https://forum.omeka.org/"
     },
-    "require-dev": {
-        "biblibre/omeka-s-test-helper": "dev-master"
+    "_require (not set until Omeka S merges PR #2432)": {
+        "omeka/omeka-s": "^4.1",
+        "daniel-km/omeka-s-module-common": "*"
     },
-    "extra": {
-        "installer-types": ["omeka-addon-asset"],
-        "installer-paths": {
-            "asset/vendor/{$name}/": [
-                "type:omeka-addon-asset"
-            ]
+    "autoload": {
+        "psr-4": {
+            "AdvancedSearch\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "AdvancedSearchTest\\": "test/AdvancedSearchTest/"
+            "AdvancedSearchTest\\": "tests/AdvancedSearchTest/"
         }
     },
-    "scripts": {
-        "post-install-cmd": [
-            "# Fix https://github.com/devbridge/jQuery-Autocomplete/pull/811",
-            "@php -r '$f = __DIR__ . \"/asset/vendor/jquery-autocomplete/jquery.autocomplete.min.js\"; file_put_contents($f, str_replace(\",200)\", \",350)\", file_get_contents($f)));'"
-        ],
-        "post-update-cmd": [
-            "# Fix https://github.com/devbridge/jQuery-Autocomplete/pull/811",
-            "@php -r '$f = __DIR__ . \"/asset/vendor/jquery-autocomplete/jquery.autocomplete.min.js\"; file_put_contents($f, str_replace(\",200)\", \",350)\", file_get_contents($f)));'"
-        ]
-    },
-    "config": {
-        "allow-plugins": {
-            "composer/installers": true,
-            "oomphinc/composer-installers-extender": true
-        }
+    "extra": {
+        "installer-name": "AdvancedSearch"
     }
 }

@@ -6,21 +6,39 @@
  * @var \Guest\Form\EmailForm $form
  */
 
-$translate = $this->plugin('translate');
+$plugins = $this->getHelperPluginManager();
+$translate = $plugins->get('translate');
+$pageTitle = $plugins->get('pageTitle');
+
+$breadcrumbs = $plugins->has('breadcrumbs') ? $plugins->get('breadcrumbs') : null;
+$guestNavigation = $plugins->get('guestNavigation')();
+
+$hasGuestNav = (bool) $guestNavigation->getContainer()->count();
 
 $this->htmlElement('body')->appendAttribute('class', 'guest account');
+
 $form->prepare();
 ?>
 
+<?php if ($breadcrumbs && !$hasGuestNav): ?>
+<?= $breadcrumbs() ?>
+<?php endif; ?>
+
+<?php if ($hasGuestNav): ?>
+<nav class="navigation-guest">
+    <?= $guestNavigation->menu()->renderMenu() ?>
+</nav>
+<?php endif; ?>
+
 <?= $this->messages() ?>
 
-<?= $this->pageTitle($translate('My email')) ?>
+<?= $pageTitle($translate('My email')) ?>
 
 <?= $this->form()->openTag($form) ?>
 <?= $this->formCollection($form, false) ?>
 <?php $this->trigger('view.add.form.after'); ?>
 <div id="page-actions">
-    <button type="submit"><?= $translate('Update') ?></button>
+    <button type="submit" class="button"><?= $translate('Update') ?></button>
 </div>
 <?= $this->form()->closeTag() ?>
 

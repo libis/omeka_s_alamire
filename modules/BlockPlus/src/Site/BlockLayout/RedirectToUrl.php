@@ -18,8 +18,8 @@ class RedirectToUrl extends AbstractBlockLayout
     public function form(
         PhpRenderer $view,
         SiteRepresentation $site,
-        SitePageRepresentation $page = null,
-        SitePageBlockRepresentation $block = null
+        ?SitePageRepresentation $page = null,
+        ?SitePageBlockRepresentation $block = null
     ) {
         // Factory is not used to make rendering simpler.
         $services = $site->getServiceLocator();
@@ -27,7 +27,7 @@ class RedirectToUrl extends AbstractBlockLayout
         $defaultSettings = $services->get('Config')['blockplus']['block_settings']['redirectToUrl'];
         $blockFieldset = \BlockPlus\Form\RedirectToUrlFieldset::class;
 
-        $data = $block ? $block->data() + $defaultSettings : $defaultSettings;
+        $data = $block ? ($block->data() ?? []) + $defaultSettings : $defaultSettings;
 
         $dataForm = [];
         foreach ($data as $key => $value) {

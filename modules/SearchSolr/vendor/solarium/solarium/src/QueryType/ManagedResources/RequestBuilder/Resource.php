@@ -10,8 +10,8 @@
 namespace Solarium\QueryType\ManagedResources\RequestBuilder;
 
 use Solarium\Core\Client\Request;
-use Solarium\Core\Query\AbstractQuery;
 use Solarium\Core\Query\AbstractRequestBuilder;
+use Solarium\Core\Query\QueryInterface;
 use Solarium\Exception\RuntimeException;
 use Solarium\QueryType\ManagedResources\Query\AbstractCommand;
 use Solarium\QueryType\ManagedResources\Query\AbstractQuery as BaseQuery;
@@ -24,36 +24,44 @@ class Resource extends AbstractRequestBuilder
     /**
      * Build request for a resource query.
      *
-     * @param \Solarium\Core\Query\AbstractQuery $query
+     * @param QueryInterface|BaseQuery $query
      *
-     * @throws \Solarium\Exception\RuntimeException
+     * @throws RuntimeException
      *
-     * @return \Solarium\Core\Client\Request
+     * @return Request
      */
-    public function build(AbstractQuery $query): Request
+    public function build(QueryInterface|BaseQuery $query): Request
     {
         if (empty($query->getName())) {
             throw new RuntimeException('Name of the resource is not set in the query.');
         }
 
         $request = parent::build($query);
-        $request->setHandler($query->getHandler().$query->getName());
+        // reserved characters in a REST resource name need to be encoded twice to make it through the servlet (SOLR-6853)
+        $request->setHandler($query->getHandler().rawurlencode(rawurlencode($query->getName())));
         if (null !== $query->getCommand()) {
-            $request->addHeader('Content-Type: application/json; charset=utf-8');
+            $request->setContentType(Request::CONTENT_TYPE_APPLICATION_JSON);
             $this->buildCommand($request, $query->getCommand());
         } else {
-            // Lists all items.
+            // Lists one or all items.
             $request->setMethod(Request::METHOD_GET);
+
+            if (null !== $term = $query->getTerm()) {
+                // reserved characters in a REST resource name need to be encoded twice to make it through the servlet (SOLR-6853)
+                $request->setHandler($request->getHandler().'/'.rawurlencode(rawurlencode($term)));
+            }
         }
 
         return $request;
     }
 
     /**
-     * @param \Solarium\Core\Client\Request                              $request
-     * @param \Solarium\QueryType\ManagedResources\Query\AbstractCommand $command
+     * @param Request         $request
+     * @param AbstractCommand $command
      *
-     * @return self
+     * @throws RuntimeException
+     *
+     * @return self Provides fluent interface
      */
     protected function buildCommand(Request $request, AbstractCommand $command): self
     {
@@ -61,19 +69,35 @@ class Resource extends AbstractRequestBuilder
 
         switch ($command->getType()) {
             case BaseQuery::COMMAND_ADD:
-                $request->setRawData($command->getRawData());
+                if (null === $rawData = $command->getRawData()) {
+                    throw new RuntimeException('Missing data for ADD command.');
+                }
+                $request->setRawData($rawData);
                 break;
             case BaseQuery::COMMAND_CONFIG:
-                $request->setRawData($command->getRawData());
+                if (null === $rawData = $command->getRawData()) {
+                    throw new RuntimeException('Missing initArgs for CONFIG command.');
+                }
+                $request->setRawData($rawData);
                 break;
             case BaseQuery::COMMAND_CREATE:
-                $request->setRawData($command->getRawData());
+                if (null === $rawData = $command->getRawData()) {
+                    throw new RuntimeException('Missing class for CREATE command.');
+                }
+                $request->setRawData($rawData);
                 break;
             case BaseQuery::COMMAND_DELETE:
-                $request->setHandler($request->getHandler().'/'.$command->getTerm());
+                if (null === $term = $command->getTerm()) {
+                    throw new RuntimeException('Missing term for DELETE command.');
+                }
+                // reserved characters in a REST resource name need to be encoded twice to make it through the servlet (SOLR-6853)
+                $request->setHandler($request->getHandler().'/'.rawurlencode(rawurlencode($command->getTerm())));
                 break;
             case BaseQuery::COMMAND_EXISTS:
-                $request->setHandler($request->getHandler().'/'.$command->getTerm());
+                if (null !== $term = $command->getTerm()) {
+                    // reserved characters in a REST resource name need to be encoded twice to make it through the servlet (SOLR-6853)
+                    $request->setHandler($request->getHandler().'/'.rawurlencode(rawurlencode($command->getTerm())));
+                }
                 break;
             case BaseQuery::COMMAND_REMOVE:
                 break;

@@ -31,19 +31,15 @@ class CreateGuestToken extends AbstractPlugin
      * (for email confirmation, default).
      * @return \Guest\Entity\GuestToken
      */
-    public function __invoke(User $user, $identifier = null, $short = false)
+    public function __invoke(User $user, ?string $identifier = null, bool $short = false): GuestToken
     {
         $entityManager = $this->getEntityManager();
         $repository = $entityManager->getRepository(GuestToken::class);
 
         $tokenString = $short
             // TODO Improve the quality of the token to avoid repeated number.
-            ? function () {
-                return sprintf('%06d', random_int(102030, 989796));
-            }
-            : function () {
-                return substr(str_replace(['+', '/', '='], ['', '', ''], base64_encode(random_bytes(128))), 0, 10);
-            };
+            ? fn () => sprintf('%06d', random_int(102030, 989796))
+            : fn () => substr(strtr(base64_encode(random_bytes(128)), ['+' => '', '/' => '', '=' => '']), 0, 10);
 
         // Check if the token is unique (needed only for short code).
         do {
@@ -71,7 +67,7 @@ class CreateGuestToken extends AbstractPlugin
         return $guestToken;
     }
 
-    protected function getEntityManager()
+    protected function getEntityManager(): EntityManager
     {
         return $this->entityManager;
     }

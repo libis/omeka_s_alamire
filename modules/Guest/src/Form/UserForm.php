@@ -8,6 +8,8 @@ class UserForm extends \Omeka\Form\UserForm
 {
     public function init(): void
     {
+        // This form is used on public side only, not via api or admin.
+
         if (empty($this->options['is_public'])) {
             parent::init();
             return;
@@ -35,7 +37,7 @@ class UserForm extends \Omeka\Form\UserForm
             'name' => 'o:email',
             'type' => 'Email',
             'options' => [
-                'label' => 'Email*', // @translate
+                'label' => 'Email', // @translate
             ],
             'attributes' => [
                 'id' => 'email',
@@ -46,13 +48,33 @@ class UserForm extends \Omeka\Form\UserForm
             'name' => 'o:name',
             'type' => 'Text',
             'options' => [
-                'label' => 'Display name*', // @translate
+                'label' => 'Display name', // @translate
             ],
             'attributes' => [
                 'id' => 'name',
                 'required' => true,
+                'maxlength' => 50,
             ],
         ]);
+
+        if ($this->getOption('include_role') && $this->getOption('allowed_roles')) {
+            $excludeAdminRoles = !$this->getOption('include_admin_roles');
+            $roles = $this->getAcl()->getRoleLabels($excludeAdminRoles);
+            $roles = array_intersect_key($roles, array_flip($this->getOption('allowed_roles')));
+            $this->get('user-information')->add([
+                'name' => 'o:role',
+                'type' => 'select',
+                'options' => [
+                    'label' => 'Role', // @translate
+                    'empty_option' => 'Select role…', // @translate
+                    'value_options' => $roles,
+                ],
+                'attributes' => [
+                    'id' => 'role',
+                    'required' => true,
+                ],
+            ]);
+        }
 
         $userId = $this->getOption('user_id');
         $locale = $userId ? $this->userSettings->get('locale', null, $userId) : null;
@@ -85,7 +107,7 @@ class UserForm extends \Omeka\Form\UserForm
                     'name' => 'current-password',
                     'type' => 'password',
                     'options' => [
-                        'label' => 'Current password', // @translate
+                        'label' => 'Current password (required to change it)', // @translate
                     ],
                     'attributes' => [
                         'id' => 'current-password',
@@ -121,6 +143,36 @@ class UserForm extends \Omeka\Form\UserForm
         // separate input filter stuff so that the event work right
         $inputFilter = $this->getInputFilter();
 
+        $inputFilter->get('user-information')->add([
+            'name' => 'o:name',
+            'required' => true,
+            'filters' => [
+                ['name' => \Laminas\Filter\StringTrim::class],
+                ['name' => \Laminas\Filter\StripTags::class],
+            ],
+            'validators' => [
+                [
+                    'name' => 'StringLength',
+                    'options' => [
+                        'min' => 1,
+                        'max' => 50,
+                        'messages' => [
+                            \Laminas\Validator\StringLength::TOO_LONG => 'The display name must be 50 characters or fewer.', // @translate
+                        ],
+                    ],
+                ],
+                [
+                    'name' => 'Regex',
+                    'options' => [
+                        'pattern' => '/^\p{L}[\p{L}\p{N} -]*$/u',
+                        'messages' => [
+                            \Laminas\Validator\Regex::NOT_MATCH => 'The display name must contain only letters and numbers.', // @translate
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
         $inputFilter->get('user-settings')->add([
             'name' => 'locale',
             'allow_empty' => true,
@@ -143,5 +195,15 @@ class UserForm extends \Omeka\Form\UserForm
 
         $filterEvent = new Event('form.add_input_filters', $this, ['inputFilter' => $inputFilter]);
         $this->getEventManager()->triggerEvent($filterEvent);
+    }
+
+    /**
+     * Get the user settings, without database access when there is no user.
+     */
+    public function getUserSettings()
+    {
+        return $this->getOption('user_id')
+            ? $this->userSettings
+            : new \Guest\Settings\NoUserSettings();
     }
 }

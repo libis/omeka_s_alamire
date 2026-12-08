@@ -1,47 +1,224 @@
 <?php
-/*
- * Copyright BibLibre, 2016
- *
- * This software is governed by the CeCILL license under French law and abiding
- * by the rules of distribution of free software.  You can use, modify and/ or
- * redistribute the software under the terms of the CeCILL license as circulated
- * by CEA, CNRS and INRIA at the following URL "http://www.cecill.info".
- *
- * As a counterpart to the access to the source code and rights to copy, modify
- * and redistribute granted by the license, users are provided only with a
- * limited warranty and the software's author, the holder of the economic
- * rights, and the successive licensors have only limited liability.
- *
- * In this respect, the user's attention is drawn to the risks associated with
- * loading, using, modifying and/or developing or reproducing the software by
- * the user in light of its specific status of free software, that may mean that
- * it is complicated to manipulate, and that also therefore means that it is
- * reserved for developers and experienced professionals having in-depth
- * computer knowledge. Users are therefore encouraged to load and test the
- * software's suitability as regards their requirements in conditions enabling
- * the security of their systems and/or data to be ensured and, more generally,
- * to use and operate it in the same conditions as regards security.
- *
- * The fact that you are presently reading this means that you have had
- * knowledge of the CeCILL license and that you accept its terms.
- */
-
 /**
  * @var \Laminas\View\Renderer\PhpRenderer $this
- * @var \AdvancedSearch\Form\Admin\SearchConfigForm $form
+ * @var \AdvancedSearch\Api\Representation\SearchConfigRepresentation $searchConfig
+ * @var \AdvancedSearch\Form\Admin\SearchConfigConfigureForm $form
+ * @var \AdvancedSearch\Form\Admin\SearchConfigImportForm|null $importForm
  */
 
-$translate = $this->plugin('translate');
+$plugins = $this->getHelperPluginManager();
+$translate = $plugins->get('translate');
+$escape = $plugins->get('escapeHtml');
+$assetUrl = $plugins->get('assetUrl');
+
+$this->headLink()
+    ->appendStylesheet($assetUrl('css/common-dialog-admin.css', 'Common'));
+$this->headScript()
+    ->appendFile($assetUrl('js/common-dialog.js', 'Common'), 'text/javascript', ['defer' => 'defer']);
+$this->headLink()
+    ->appendStylesheet($assetUrl('css/advanced-search-manager.css', 'AdvancedSearch'));
+$this->headScript()
+    ->appendFile($assetUrl('js/advanced-search-manager.js', 'AdvancedSearch'), 'text/javascript', ['defer' => 'defer'])
+    ->appendFile($assetUrl('js/advanced-search-input-preview.js', 'AdvancedSearch'), 'text/javascript', ['defer' => 'defer'])
+    ->appendFile($assetUrl('js/advanced-search-collection.js', 'AdvancedSearch'), 'text/javascript', ['defer' => 'defer']);
+
+$this->htmlElement('body')->appendAttribute('class', 'search-admin search-config resource edit');
+
+if (empty($form)) {
+    echo $this->pageTitle(sprintf($translate('Search page "%1$s" (%2$s)'), $searchConfig->name(), $searchConfig->slug()), 1, $translate('Search manager'));
+    return;
+}
+
+$this->headScript()->appendScript(sprintf(
+    'window.AdvancedSearch = window.AdvancedSearch || {}; window.AdvancedSearch.collection = %s;',
+    json_encode([
+        'empty' => $translate('No item yet: use the button + to add one.'),
+        'newItem' => $translate('New item'),
+        'advanced' => $translate('Advanced settings'),
+        'add' => $translate('Add'),
+        'suggest' => $translate('Suggestions'),
+        'suggestions' => $translate('Suggestions'),
+        'noSuggestion' => $translate('No suggestion: the used properties are already configured.'),
+        'addSelected' => $translate('Add the checked ones'),
+        'remove' => $translate('Remove'),
+        'up' => $translate('Move up'),
+        'down' => $translate('Move down'),
+        'drag' => $translate('Drag to reorder'),
+        'general' => $translate('General'),
+        'list' => $translate('List'),
+        'headerFooter' => $translate('Infos and actions'),
+        'resourceCard' => $translate('Display of a result'),
+        'technical' => $translate('Advanced'),
+        'previewResults' => $translate('Preview'),
+    ], JSON_UNESCAPED_UNICODE)
+));
+$this->headScript()->appendScript(sprintf(
+    'window.AdvancedSearch.preview = %s;',
+    json_encode([
+        'preview' => $translate('Preview'),
+        'label' => $translate('Label'),
+        'value1' => $translate('First value'),
+        'value2' => $translate('Second value'),
+        'value3' => $translate('Third value'),
+        'choose' => $translate('Choose…'),
+        'group' => $translate('Group'),
+        'anyField' => $translate('Any field'),
+        'title' => $translate('Title'),
+        'subject' => $translate('Subject'),
+        'opContains' => $translate('contains'),
+        'opIs' => $translate('is exactly'),
+        'queryText' => $translate('Text to search'),
+        'and' => $translate('and'),
+        'or' => $translate('or'),
+        'hidden' => $translate('Hidden field: nothing is displayed, the value is sent with the query.'),
+        'multiText' => $translate('first value, second value'),
+        'specific' => $translate('Specific type set in the options: no preview.'),
+        'accessFree' => $translate('Free'),
+        'accessReserved' => $translate('Reserved'),
+        'accessForbidden' => $translate('Forbidden'),
+        'filterValues' => $translate('Filter the values…'),
+        'from' => $translate('From'),
+        'to' => $translate('To'),
+        'not' => $translate('not'),
+        'typed' => $translate('Val'),
+        'seeMore' => $translate('See more'),
+        'results12' => $translate('12 results'),
+        'sortRelevance' => $translate('Relevance'),
+        'resultTitle' => $translate('Title of the resource'),
+        'resultDescription' => $translate('Description of the resource, on a few lines…'),
+        'applyFacets' => $translate('Apply facets'),
+        'resetFacets' => $translate('Reset facets'),
+        'facetsTitle' => $translate('Facets'),
+        'refineSearch' => $translate('Refine search'),
+        'resetFields' => $translate('Reset fields'),
+        'fullText' => $translate('Search full text'),
+        'fullTextShort' => $translate('Full text'),
+        'recordOnly' => $translate('Record only'),
+        'home' => $translate('Home'),
+        'searchTitle' => $translate('Search'),
+    ], JSON_UNESCAPED_UNICODE)
+));
+
 $form->prepare();
+
+// The eight fieldsets are grouped in six tabs, ordered by frequency of use;
+// a group with several fieldsets gets sub tabs. Fieldsets added by modules
+// (like "engine" of SearchSolr) join the advanced group.
+$groups = [
+    'general-tab' => ['label' => $translate('General'), 'sections' => ['settings', 'sites']],
+    'simple-tab' => ['label' => $translate('Simple search'), 'sections' => ['q', 'request']],
+    'form' => ['label' => $translate('Advanced search'), 'sections' => ['form']],
+    'results' => ['label' => $translate('Results'), 'sections' => ['results']],
+    'facet' => ['label' => $translate('Facets'), 'sections' => ['facet']],
+    'advanced-tab' => ['label' => $translate('Advanced settings'), 'sections' => ['index']],
+];
+$grouped = array_merge(...array_column($groups, 'sections'));
+foreach ($form->getFieldsets() as $fieldset) {
+    if (!in_array($fieldset->getName(), $grouped)) {
+        $groups['advanced-tab']['sections'][] = $fieldset->getName();
+    }
+}
+// The labels of the sub tabs of the groups.
+$subTabLabels = [
+    'settings' => $translate('Settings'),
+    'sites' => $translate('Sites'),
+    'q' => $translate('Search field'),
+    'request' => $translate('Default search'),
+];
+
+$navTab = [];
+foreach ($groups as $groupId => $group) {
+    $sections = array_filter($group['sections'], fn ($name) => $form->has($name));
+    if ($sections) {
+        $navTab[$groupId] = $group['label'];
+    }
+}
 ?>
 
-<?= $this->pageTitle($translate('Edit search page')) ?>
+<?= $this->pageTitle(sprintf($translate('Search page "%1$s" (%2$s)'), $searchConfig->name(), $searchConfig->slug()), 1, $translate('Search manager')) ?>
 
 <?= $this->form()->openTag($form) ?>
+
 <div id="page-actions">
-    <button type="submit"><?= $translate('Save') ?></button>
+    <a class="button" href="<?= $escape($searchConfig->adminUrl('export')) ?>" download><?= $translate('Export') ?></a>
+    <button type="button" class="button" id="button-import-config"><?= $translate('Import') ?></button>
+    <button type="submit" class="button"><?= $translate('Save') ?></button>
 </div>
-<?= $this->formCollection($form, false) ?>
+
+<nav class="section-nav sub-section-nav">
+    <?= $this->sectionNav($navTab, null, $searchConfig) ?>
+</nav>
+
+<?php $next = -1; ?>
+<?php foreach ($groups as $groupId => $group):
+    $sections = array_values(array_filter($group['sections'], fn ($n) => $form->has($n)));
+    if (!$sections) continue;
+    $isGroup = count($sections) > 1;
+    ++$next;
+?>
+<?php if ($isGroup): ?>
+<div id="<?= $groupId ?>" class="section<?= $next ? '' : ' active' ?>" aria-labelledby="<?= $groupId ?>-label">
+    <?php foreach ($sections as $name):
+        $fieldset = $form->get($name);
+        $label = $subTabLabels[$name] ?? $translate($fieldset->getLabel());
+    ?>
+    <?= $this->formCollection($fieldset->setAttributes(['id' => $name, 'class' => 'group-section', 'data-group-label' => $label, 'aria-labelledby' => $name . '-label'])) ?>
+    <?php endforeach; ?>
+</div>
+<?php else:
+    $fieldset = $form->get($sections[0]);
+    if ($groupId !== $sections[0]) {
+        $fieldset->setAttribute('id', $groupId);
+    }
+?>
+<?= $this->formCollection($fieldset->setAttributes(['id' => $groupId, 'class' => 'section' . ($next ? '' : ' active'), 'aria-labelledby' => $groupId . '-label'])) ?>
+<?php endif; ?>
+<?php endforeach; ?>
+
+<?php foreach ($form->getElements() as $element): ?>
+<?= $this->formElement($element) ?>
+<?php endforeach; ?>
+
 <?php $this->trigger('view.edit.form.after'); ?>
 <?= $this->form()->closeTag() ?>
+
+<?php if (isset($importForm)): $importForm->prepare(); ?>
+<dialog class="dialog-common dialog-import-config" aria-labelledby="dialog-import-config-heading">
+    <div class="dialog-background">
+        <div class="dialog-panel">
+            <div class="dialog-header">
+                <button type="button" class="dialog-header-close-button" autofocus="autofocus">
+                    <span class="dialog-close" aria-hidden="true">🗙</span>
+                    <span class="dialog-close-label"><?= $translate('Close') ?></span>
+                </button>
+            </div>
+            <div class="dialog-contents">
+                <div class="dialog-heading"><h2 id="dialog-import-config-heading"><?= $translate('Import a search page config') ?></h2></div>
+                <?= $this->form()->openTag($importForm) ?>
+                <div class="dialog-body">
+                    <p><?= $translate('The imported config replaces all the settings of this page, except the parameters of the tab General (name, slug, engine, sites).') ?></p>
+                    <?= $this->formCollection($importForm, false) ?>
+                </div>
+                <div class="dialog-footer">
+                    <button type="button" class="dialog-button dialog-cancel"><?= $translate('Cancel') ?></button>
+                    <button type="submit" class="dialog-button dialog-ok"><?= $translate('Import') ?></button>
+                </div>
+                <?= $this->form()->closeTag() ?>
+            </div>
+        </div>
+    </div>
+</dialog>
+<script>
+(function () {
+    const dialog = document.querySelector('dialog.dialog-import-config');
+    const button = document.getElementById('button-import-config');
+    if (!dialog || !button) return;
+    button.addEventListener('click', () => dialog.showModal());
+    dialog.querySelectorAll('.dialog-header-close-button, .dialog-cancel').forEach(
+        (closer) => closer.addEventListener('click', () => dialog.close())
+    );
+})();
+</script>
+<?php endif; ?>
+
 <?php $this->trigger('view.edit.after'); ?>

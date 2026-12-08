@@ -10,7 +10,7 @@
 namespace Solarium\QueryType\Stream;
 
 use Solarium\Core\Client\Request;
-use Solarium\Core\Query\AbstractQuery;
+use Solarium\Core\Query\QueryInterface;
 use Solarium\Core\Query\RequestBuilderInterface;
 
 /**
@@ -21,19 +21,17 @@ class RequestBuilder implements RequestBuilderInterface
     /**
      * Build request for a stream query.
      *
-     * @param \Solarium\Core\Query\AbstractQuery $query
+     * @param QueryInterface|Query $query
      *
      * @return Request
      */
-    public function build(AbstractQuery $query): Request
+    public function build(QueryInterface|Query $query): Request
     {
-        $charset = $query->getInputEncoding('ie') ?? 'utf-8';
-
         $request = new Request();
         $request->setHandler($query->getHandler());
+        $request->setContentType(Request::CONTENT_TYPE_TEXT_PLAIN);
         $request->addParam('expr', $query->getExpression());
         $request->addParams($query->getParams());
-        $request->addHeader('Content-Type: text/plain; charset='.$charset);
 
         return $request;
     }

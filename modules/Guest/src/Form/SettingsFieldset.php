@@ -2,7 +2,7 @@
 
 namespace Guest\Form;
 
-use Guest\Form\Element as GuestElement;
+use Common\Form\Element as CommonElement;
 use Laminas\Form\Element;
 use Laminas\Form\Fieldset;
 use Omeka\Form\Element as OmekaElement;
@@ -39,7 +39,61 @@ class SettingsFieldset extends Fieldset
                     ],
                 ],
                 'attributes' => [
-                    'id' => 'guest-open',
+                    'id' => 'guest_open',
+                ],
+            ])
+
+            ->add([
+                // This element is a select built with a factory, not a class.
+                // Anyway, it cannot be used simply, because it requires a value.
+                // 'type' => 'Omeka\Form\Element\RoleSelect',
+                'type' => CommonElement\OptionalRoleSelect::class,
+                'name' => 'guest_register_role_default',
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Default role on register', // @translate
+                    'info' => 'This option is useful for modules that create derivative roles for guests.', // @translate
+                    'empty_option' => '',
+                ],
+                'attributes' => [
+                    'id' => 'guest_register_role_default',
+                    'required' => false,
+                    'class' => 'chosen-select',
+                    'data-placeholder' => 'Select role…', // @translate
+                    'value' => 'guest',
+                ],
+            ])
+            ->add([
+                'type' => CommonElement\OptionalRoleSelect::class,
+                'name' => 'guest_allowed_roles',
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Allowed roles for guest', // @translate
+                    'info' => 'This option is useful for modules that create derivative roles for guests.', // @translate
+                    'empty_option' => '',
+                ],
+                'attributes' => [
+                    'id' => 'guest_allowed_roles',
+                    'multiple' => true,
+                    'required' => false,
+                    'class' => 'chosen-select',
+                    'data-placeholder' => 'Select roles…', // @translate
+                ],
+            ])
+            ->add([
+                'type' => CommonElement\OptionalMultiCheckbox::class,
+                'name' => 'guest_allowed_roles_pages',
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Pages where the user may select an allowed role', // @translate
+                    'value_options' => [
+                        'register' => 'Register', // @translate
+                        'update' => 'Update account', // @translate
+                    ],
+                ],
+                'attributes' => [
+                    'id' => 'guest_allowed_roles_pages',
+                    'required' => false,
                 ],
             ])
 
@@ -53,14 +107,16 @@ class SettingsFieldset extends Fieldset
                 ],
                 'attributes' => [
                     'required' => false,
-                    'placeholder' => 'contact@example.org
-info@example2.org',
+                    'placeholder' => <<<'TXT'
+                        contact@example.org
+                        info@example2.org
+                        TXT,
                 ],
             ])
 
             ->add([
                 'name' => 'guest_default_sites',
-                'type' => GuestElement\OptionalSiteSelect::class,
+                'type' => CommonElement\OptionalSiteSelect::class,
                 'options' => [
                     'element_group' => 'guest',
                     'label' => 'Add new users to sites', // @translate
@@ -84,7 +140,7 @@ info@example2.org',
                     'info' => 'Check this to require passing a ReCaptcha test when registering', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-recaptcha',
+                    'id' => 'guest_recaptcha',
                 ],
             ])
 
@@ -96,7 +152,7 @@ info@example2.org',
                     'label' => 'Skip terms agreement', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-terms-skip',
+                    'id' => 'guest_terms_skip',
                 ],
             ])
 
@@ -109,7 +165,7 @@ info@example2.org',
                     'info' => 'Allows to keep some pages available when terms are not yet agreed. Default pages are included (logout, terms page…). This is a regex, with "~" delimiter, checked against the end of the url.', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-terms-request-regex',
+                    'id' => 'guest_terms_request_regex',
                 ],
             ])
 
@@ -122,7 +178,7 @@ info@example2.org',
                     'info' => 'If unchecked, the user will be logged out if terms are not accepted.', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-terms-force-agree',
+                    'id' => 'guest_terms_force_agree',
                 ],
             ])
 
@@ -133,11 +189,11 @@ info@example2.org',
                 'type' => Element\Text::class,
                 'options' => [
                     'element_group' => 'guest',
-                    'label' => 'Default login text', // @translate
-                    'info' => 'The text to use for the "Login" link in the user bar', // @translate
+                    'label' => 'Default log in text', // @translate
+                    'info' => 'The text to use for the "Log in" link in the user bar', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-login-text',
+                    'id' => 'guest_login_text',
                 ],
             ])
 
@@ -150,7 +206,7 @@ info@example2.org',
                     'info' => 'The text to use for the "Register" link in the user bar', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-register-text',
+                    'id' => 'guest_register_text',
                 ],
             ])
 
@@ -163,7 +219,7 @@ info@example2.org',
                     'info' => 'The text to use for the label on the user’s dashboard', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-dashboard-label',
+                    'id' => 'guest_dashboard_label',
                 ],
             ])
 
@@ -176,7 +232,7 @@ info@example2.org',
                     'info' => 'Add some text to the registration screen so people will know what they get for registering. As you enable and configure plugins that make use of the guest, please give them guidance about what they can and cannot do.', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-capabilities',
+                    'id' => 'guest_capabilities',
                 ],
             ])
 
@@ -190,10 +246,40 @@ info@example2.org',
                     'info' => 'Add a shorter version to use as a dropdown from the user bar. If empty, no dropdown will appear.', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-short-capabilities',
+                    'id' => 'guest_short_capabilities',
                 ],
             ])
             */
+
+            ->add([
+                'name' => 'guest_message_notify_registration_email_subject',
+                'type' => Element\Text::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Subject of the email sent to administrator to notify about a new user', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_message_notify_registration_email_subject',
+                    'placeholder' => '[{site_title}] A user is registering', // @translate
+                ],
+            ])
+            ->add([
+                'name' => 'guest_message_notify_registration_email',
+                'type' => OmekaElement\CkeditorInline::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Email sent to administrator to notify about a new user', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_message_notify_registration_email',
+                    'placeholder' => <<<'MAIL'
+                        Hi,
+                        A new user, {user_name}, is registering on <a href="{site_url}">{site_title}</a> ({main_title}).
+                        You may moderate this email: {user_email}.
+                        This is an automatic message.
+                        MAIL, // @translate
+                ],
+            ])
 
             ->add([
                 'name' => 'guest_message_confirm_email_subject',
@@ -207,7 +293,6 @@ info@example2.org',
                     'placeholder' => '[{site_title}] Confirm email', // @translate
                 ],
             ])
-
             ->add([
                 'name' => 'guest_message_confirm_email',
                 'type' => OmekaElement\CkeditorInline::class,
@@ -218,10 +303,12 @@ info@example2.org',
                 ],
                 'attributes' => [
                     'id' => 'guest_message_confirm_email',
-                    'placeholder' => 'Hi {user_name},
-You have registered for an account on {main_title} / {site_title} ({site_url}).
-Please confirm your registration by following this link: {token_url}.
-If you did not request to join {main_title} please disregard this email.', // @translate
+                    'placeholder' => <<<'MAIL'
+                        Hi {user_name},
+                        You have registered for an account on {main_title} / {site_title} ({site_url}).
+                        Please confirm your registration by following this link: {token_url}.
+                        If you did not request to join {main_title} please disregard this email.
+                        MAIL, // @translate
                 ],
             ])
 
@@ -237,7 +324,6 @@ If you did not request to join {main_title} please disregard this email.', // @t
                     'placeholder' => '[{site_title}] Account open', // @translate
                 ],
             ])
-
             ->add([
                 'name' => 'guest_message_confirm_registration_email',
                 'type' => OmekaElement\CkeditorInline::class,
@@ -248,9 +334,11 @@ If you did not request to join {main_title} please disregard this email.', // @t
                 ],
                 'attributes' => [
                     'id' => 'guest_message_confirm_registration_email',
-                    'placeholder' => 'Hi {user_name},
-We are happy to open your account on {main_title} / {site_title} ({site_url}).
-You can now login and discover the site.', // @translate
+                    'placeholder' => <<<'MAIL'
+                        Hi {user_name},
+                        We are happy to open your account on {main_title} / {site_title} ({site_url}).
+                        You can now log in and discover the site.
+                        MAIL, // @translate
                 ],
             ])
 
@@ -266,7 +354,6 @@ You can now login and discover the site.', // @translate
                     'placeholder' => '[{site_title}] Confirm email', // @translate
                 ],
             ])
-
             ->add([
                 'name' => 'guest_message_update_email',
                 'type' => OmekaElement\CkeditorInline::class,
@@ -277,10 +364,12 @@ You can now login and discover the site.', // @translate
                 ],
                 'attributes' => [
                     'id' => 'guest_message_update_email',
-                    'placeholder' => 'Hi {user_name},
-You have requested to update email on {main_title} / {site_title} ({site_url}).
-Please confirm your email by following this link: {token_url}.
-If you did not request to update your email on {main_title}, please disregard this email.', // @translate
+                    'placeholder' => <<<'MAIL'
+                        Hi {user_name},
+                        You have requested to update email on {main_title} / {site_title} ({site_url}).
+                        Please confirm your email by following this link: {token_url}.
+                        If you did not request to update your email on {main_title}, please disregard this email.
+                        MAIL, // @translate
                 ],
             ])
 
@@ -299,7 +388,6 @@ If you did not request to update your email on {main_title}, please disregard th
                     'rows' => 3,
                 ],
             ])
-
             ->add([
                 'name' => 'guest_message_confirm_register_site',
                 'type' => Element\Textarea::class,
@@ -314,7 +402,6 @@ If you did not request to update your email on {main_title}, please disregard th
                     'rows' => 3,
                 ],
             ])
-
             ->add([
                 'name' => 'guest_message_confirm_register_moderate_site',
                 'type' => Element\Textarea::class,
@@ -336,10 +423,11 @@ If you did not request to update your email on {main_title}, please disregard th
                 'options' => [
                     'element_group' => 'guest',
                     'label' => 'Default text for terms and conditions', // @translate
-                    'info' => 'The text to display to accept condtions.', // @translate
+                    'info' => 'The text to display to accept conditions. When a page is set, use {link}text{/link} to wrap the link text.', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-terms-text',
+                    'id' => 'guest_terms_text',
+                    'placeholder' => 'I agree the {link}terms and conditions{/link}.', // @translate
                 ],
             ])
 
@@ -352,7 +440,7 @@ If you did not request to update your email on {main_title}, please disregard th
                     'info' => 'If the text is on a specific page, or for other usage.', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-terms-page',
+                    'id' => 'guest_terms_page',
                 ],
             ])
 
@@ -362,11 +450,107 @@ If you did not request to update your email on {main_title}, please disregard th
                 'options' => [
                     'element_group' => 'guest',
                     'label' => 'Default redirect page after login', // @translate
-                    'info' => 'Set "home" for main home page (admin or public), "site" for the current site home, "me" for guest account, or any path starting with "/", including "/" itself for main home page.',
+                    'info' => 'Set "home" for home page (admin or public), "site" for the current site home, "top" for main public page, "me" for guest account, or any path starting with "/", including "/" itself for main home page.', // @translate
                 ],
                 'attributes' => [
-                    'id' => 'guest-redirect',
+                    'id' => 'guest_redirect',
                     'required' => false,
+                ],
+            ])
+
+            ->add([
+                'name' => 'guest_append_links_to_login_view',
+                'type' => CommonElement\OptionalRadio::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Append cas/sso login links to login page', // @translate
+                    'value_options' => [
+                        '' => 'No', // @translate
+                        'link' => 'Links', // @translate
+                        'button' => 'Buttons', // @translate
+                        // A space is appended to simplify translation.
+                        'select' => 'Select ', // @translate
+                    ],
+                ],
+                'attributes' => [
+                    'id' => 'guest_append_links_to_login_view',
+                ],
+            ])
+
+            // Specific to api (or not).
+
+            ->add([
+                'name' => 'guest_register_site',
+                'type' => Element\Checkbox::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Requires a site to register via api', // @translate
+                    'info' => 'If checked, a site id or slug will be required when registering via api. Note: when this setting is set, all previous users must be added to a site.', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_register_site',
+                ],
+            ])
+            ->add([
+                // Not specific to api.
+                'name' => 'guest_register_email_is_valid',
+                'type' => Element\Checkbox::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Skip email validation on register', // @translate
+                    'info' => 'If checked, the user won’t have to validate his email, so he will be able to log in directly.', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_register_email_is_valid',
+                ],
+            ])
+            ->add([
+                'name' => 'guest_login_roles',
+                'type' => CommonElement\OptionalRoleSelect::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Roles that can log in via api', // @translate
+                    'info' => 'To allow full access via api increases risks of intrusion.', // @translate
+                    'empty_option' => '',
+                    'prepend_value_options' => [
+                        'all' => 'All roles', // @translate
+                    ],
+                    'use_hidden_element' => true,
+                ],
+                'attributes' => [
+                    'id' => 'guest_login_roles',
+                    'multiple' => true,
+                    'required' => false,
+                    'class' => 'chosen-select',
+                    'data-placeholder' => 'Select roles…', // @translate
+                ],
+            ])
+            ->add([
+                'name' => 'guest_login_session',
+                'type' => Element\Checkbox::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Create a local session cookie for api', // @translate
+                    'info' => 'If checked, a session cookie will be created, so the user will be able to log in in Omeka from an other web app.', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_login_session',
+                ],
+            ])
+            ->add([
+                'name' => 'guest_cors',
+                'type' => OmekaElement\ArrayTextarea::class,
+                'options' => [
+                    'element_group' => 'guest',
+                    'label' => 'Limit access to api to these domains (cors)', // @translate
+                ],
+                'attributes' => [
+                    'id' => 'guest_cors',
+                    'rows' => 5,
+                    'placeholder' => <<<'TXT'
+                        http://example.org
+                        https://example.org
+                        TXT,
                 ],
             ])
         ;
