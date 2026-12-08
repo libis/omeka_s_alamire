@@ -3,5 +3,5 @@
 /logs
 /node_modules
 update-exim4.conf.conf
-
+/config/secret_key.php
 /themes/base/node_modules
