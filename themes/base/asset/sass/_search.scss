@@ -677,3 +677,12 @@
     }
   }
 }
+
+//range slider
+.range-double {
+  & .range-progress {
+    &::before {
+      background: linear-gradient(90deg, $primary, $primary) !important;
+    }
+  }
+}
